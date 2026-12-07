@@ -1,19 +1,31 @@
 package com.jinkoujue.nativeapp.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.jinkoujue.nativeapp.core.Jinkoujue
+import com.jinkoujue.nativeapp.theme.*
 
 @Suppress("UNCHECKED_CAST")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -22,116 +34,209 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val result = vm.lastResult.value
     var duanOpen by remember { mutableStateOf(false) }
+    var recordOpen by remember { mutableStateOf(false) }
     var quangongOpen by remember { mutableStateOf(false) }
+    var difengSheet by remember { mutableStateOf(false) }
+    var gejue by remember { mutableStateOf<Triple<String, String, Boolean>?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(title = { Text("课式") }, navigationIcon = {
-                IconButton(onClick = onBack) { Text("←", fontSize = 22.sp) }
+    // 侧滑返回（右滑）
+    val swipeBack = Modifier.pointerInput(Unit) {
+        var total = 0f
+        detectHorizontalDragGestures(
+            onDragStart = { total = 0f },
+            onHorizontalDrag = { _, dx -> total += dx },
+            onDragEnd = { if (total > 80f) onBack() }
+        )
+    }
+
+    Column(Modifier.fillMaxSize().background(BgColor).then(swipeBack)) {
+        // 结果页头部：返回 + 标题 + 截图占位
+        Row(
+            Modifier.fillMaxWidth().background(CardColor).padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "返回", tint = Color(0xFF222222)) }
+            Text("金口诀", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
+            Text("▣", fontSize = 22.sp, color = Color(0xFF333333), modifier = Modifier.clickable {
+                Toast.makeText(ctx, "截图保存功能待规划", Toast.LENGTH_SHORT).show()
             })
         }
-    ) { pad ->
+
         if (result == null) {
-            Box(Modifier.padding(pad).fillMaxSize(), Alignment.Center) { Text("请先排盘") }
-            return@Scaffold
+            Box(Modifier.fillMaxSize(), Alignment.Center) { Text("请先排盘") }
+            return@Column
         }
-        Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-            Text("日期：${vm.time.value}", fontSize = 14.sp)
-            Text("占问：${vm.question.value.ifEmpty { "（未填写占问）" }}", fontSize = 14.sp)
+
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
             Spacer(Modifier.height(12.dp))
-
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) { KeCard(result) }
-            }
-            Spacer(Modifier.height(10.dp))
-
-            // 神煞分位
-            val fenwei = result["神煞分位"] as Map<String, List<String>>
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) {
-                    listOf("人煞", "贵煞", "将煞", "地煞").forEach { wei ->
-                        val vals = fenwei[wei]
-                        val valsText = if (vals.isNullOrEmpty()) "" else vals.joinToString("、")
-                        Text("$wei：$valsText", fontSize = 14.sp)
-                    }
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-
-            // 五动 / 三动
-            val dong = result["动象"] as Map<String, Any>
-            val wu = dong["五动"] as List<String>
-            val wdg = dong["五动天干"] as List<String>
-            val san = dong["三动"] as List<String>
-            val openParen = "("
-            val wuShort = wu.map { it.split(openParen)[0] }.joinToString("、").ifEmpty { "无" }
-            val sanShort = san.map { it.split(openParen)[0] }.joinToString("、").ifEmpty { "无" }
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) {
-                    Text("五动：$wuShort", fontSize = 14.sp)
-                    val wdgText = wdg.joinToString("、")
-                    if (wdg.isNotEmpty()) Text("五动·天干：$wdgText", fontSize = 14.sp)
-                    Text("三动：$sanShort", fontSize = 14.sp)
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-
-            // 断课参考（折叠）
-            Card(Modifier.fillMaxWidth()) {
-                Column {
-                    Row(Modifier.fillMaxWidth().clickable { duanOpen = !duanOpen }.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("断课参考", fontSize = 15.sp)
-                        Text(if (duanOpen) "▴" else "▾")
-                    }
-                    if (duanOpen) DuankeBody(result)
-                }
+            // 日期 + 占问信息卡
+            InfoCard {
+                val m = Regex("(\\d{4})-(\\d{2})-(\\d{2}) (\\d{2}):(\\d{2})").find(vm.time.value)
+                val dateStr = if (m != null) "${m.groupValues[1]}年${m.groupValues[2]}月${m.groupValues[3]}日 ${m.groupValues[4]}:${m.groupValues[5]}:00" else vm.time.value
+                Text("日期：$dateStr", fontSize = 14.sp, color = Ink)
+                Text("占问：${vm.question.value.ifEmpty { "（未填写占问）" }}", fontSize = 14.sp, color = Ink)
             }
             Spacer(Modifier.height(14.dp))
 
-            // 操作栏
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { quangongOpen = true }, modifier = Modifier.weight(1f)) { Text("全宫", fontSize = 12.sp) }
-                Button(onClick = {
-                    val text = Jinkoujue.fmtText(result).split("── 断课参考")[0]
-                    val manager = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    manager.setPrimaryClip(android.content.ClipData.newPlainText("课式", text))
-                    Toast.makeText(ctx, "课式已复制", Toast.LENGTH_SHORT).show()
-                }, modifier = Modifier.weight(1f)) { Text("复制", fontSize = 12.sp) }
-                Button(onClick = { val a = vm.saveCurrent(); Toast.makeText(ctx, "已保存：${a.question}", Toast.LENGTH_SHORT).show() },
-                    modifier = Modifier.weight(1f)) { Text("保存", fontSize = 12.sp) }
+            // 课式
+            CardBox {
+                KeCard(result) { title, text, center -> gejue = Triple(title, text, center) }
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
 
-            // 更换地分
-            Text("更换地分", fontSize = 14.sp)
-            AppViewModel.ZHI_LIST.chunked(6).forEach { chunk ->
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    chunk.forEach { z ->
-                        FilterChip(selected = z == vm.difeng.value, onClick = { vm.switchDifeng(z) }, label = { Text(z) })
+            // 断课参考（折叠）
+            FoldCard("断课参考", duanOpen, { duanOpen = !duanOpen }) {
+                DuankeBody(result)
+            }
+            Spacer(Modifier.height(12.dp))
+
+            // 操作栏
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ToolChip("更换地分[${vm.difeng.value}] ▾") { difengSheet = true }
+                ToolChip("全宫") { quangongOpen = true }
+                ToolChip("复制") {
+                    var text = Jinkoujue.fmtText(result)
+                    val cut = text.indexOf("断课参考")
+                    if (cut >= 0) text = text.substring(0, cut).trimEnd()
+                    val full = "占问：${vm.question.value.ifEmpty { "（未填写占问）" }}\n日期：${vm.time.value}\n\n$text"
+                    val manager = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    manager.setPrimaryClip(android.content.ClipData.newPlainText("课式", full))
+                    Toast.makeText(ctx, "课式已复制", Toast.LENGTH_SHORT).show()
+                }
+                ToolChip("保存") {
+                    val a = vm.saveCurrent()
+                    Toast.makeText(ctx, "已保存到分组「${a.gname}」", Toast.LENGTH_SHORT).show()
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+
+            // 记录信息（折叠）
+            CardBox {
+                Row(
+                    Modifier.fillMaxWidth().clickable { recordOpen = !recordOpen }.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("记录信息：", fontSize = 15.sp, color = Ink)
+                    Text(vm.noteSummary(), fontSize = 14.sp, color = Muted,
+                        modifier = Modifier.weight(1f).padding(horizontal = 4.dp), maxLines = 1)
+                    Text(if (recordOpen) "▴" else "▾", fontSize = 14.sp, color = Muted)
+                }
+                if (recordOpen) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        Text("反馈内容", fontSize = 13.sp, color = Color(0xFF666666), modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+                        OutlinedTextField(value = vm.feedback.value, onValueChange = { vm.feedback.value = it },
+                            placeholder = { Text("记录事情的结果与反馈……", fontSize = 14.sp) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 84.dp), maxLines = 6)
+                        Text("断课内容", fontSize = 13.sp, color = Color(0xFF666666), modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+                        OutlinedTextField(value = vm.duanke.value, onValueChange = { vm.duanke.value = it },
+                            placeholder = { Text("记录当时的断语与思路……", fontSize = 14.sp) },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 84.dp), maxLines = 6)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            Button(onClick = {
+                                vm.saveNotesFromUi()
+                                Toast.makeText(ctx, "记录已保存", Toast.LENGTH_SHORT).show()
+                            }, modifier = Modifier.padding(top = 12.dp), shape = RoundedCornerShape(18.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = RedPrimary)) {
+                                Text("保存记录", fontSize = 14.sp)
+                            }
+                        }
                     }
                 }
             }
+            Spacer(Modifier.height(12.dp))
+            Text("— 仅供娱乐 —", fontSize = 13.sp, color = Color(0xFFB0B0B5), modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), textAlign = TextAlign.Center)
         }
     }
 
-    if (quangongOpen) {
-        QuangongDialog(vm = vm, onDismiss = { quangongOpen = false }, onPick = { quangongOpen = false })
+    // 弹窗
+    if (difengSheet) {
+        BottomSheet(onDismiss = { difengSheet = false }) {
+            SheetTitleRow("更换地分", vm.difeng.value)
+            ZhiGrid(vm.difeng.value) { vm.difeng.value = it; vm.rerenderIfResult() }
+            Spacer(Modifier.height(16.dp))
+            WideOkButton(onClick = { difengSheet = false })
+        }
+    }
+    if (quangongOpen) QuangongDialog(vm, onDismiss = { quangongOpen = false }, onPick = { quangongOpen = false })
+    gejue?.let { (title, text, center) ->
+        GejueDialog(title, text, center) { gejue = null }
+    }
+}
+
+@Composable
+private fun CardBox(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(CardColor, RoundedCornerShape(14.dp))
+            .border(1.dp, LineColor, RoundedCornerShape(14.dp))
+            .padding(10.dp),
+        content = content
+    )
+}
+
+@Composable
+private fun FoldCard(title: String, open: Boolean, onToggle: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(CardColor, RoundedCornerShape(14.dp))
+            .border(1.dp, LineColor, RoundedCornerShape(14.dp))
+    ) {
+        Row(Modifier.fillMaxWidth().clickable { onToggle() }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(title, fontSize = 15.sp, color = Ink, modifier = Modifier.weight(1f))
+            Text(if (open) "▴" else "▾", fontSize = 14.sp, color = Muted)
+        }
+        if (open) {
+            Box(Modifier.fillMaxWidth().height(1.dp).background(LineColor))
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), content = content)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ToolChip(label: String, onClick: () -> Unit) {
+    FilterChip(
+        selected = false, onClick = onClick,
+        label = { Text(label, fontSize = 12.sp) },
+        colors = FilterChipDefaults.filterChipColors(containerColor = Color.White)
+    )
+}
+
+@Composable
+private fun GejueDialog(title: String, text: String, center: Boolean, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 28.dp)
+                .background(CardColor, RoundedCornerShape(16.dp))
+                .clickable { onDismiss() }
+                .padding(horizontal = 20.dp, vertical = 20.dp)
+        ) {
+            Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = RedPrimary,
+                modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(10.dp))
+            val t = if (center) text else text
+            Text(t, fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
+                textAlign = if (center) TextAlign.Center else TextAlign.Start,
+                modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()))
+        }
     }
 }
 
 @Suppress("UNCHECKED_CAST")
 @Composable
-fun DuankeBody(result: Map<String, Any>) {
+private fun DuankeBody(result: Map<String, Any>) {
     val yw = (result["用爻"] as Map<String, Any>)["位置"] as String
     val rule = (result["用爻"] as Map<String, Any>)["rule"] as String
-    val rushi = result["入式歌"] as List<Map<String, String>>
+    val rushi = (result["入式歌"] as? List<*>)?.mapNotNull { it as? Map<String, String> } ?: emptyList()
     val mainR = rushi.filter { (it["层"] ?: "主") == "主" }
     val ganR = rushi.filter { it["层"] == "天干" }
-    val geshi = result["格局"] as List<Map<String, String>>
+    val geshi = (result["格局"] as? List<*>)?.mapNotNull { it as? Map<String, String> } ?: emptyList()
     val jg = result["五行聚管"]
-    Column(Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+    Column {
         Text("用爻：$yw（$rule）", fontSize = 14.sp)
         if (mainR.isNotEmpty()) {
             Text("入式歌：", fontSize = 14.sp)

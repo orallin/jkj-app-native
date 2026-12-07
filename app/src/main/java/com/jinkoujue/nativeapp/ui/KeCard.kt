@@ -1,74 +1,44 @@
 package com.jinkoujue.nativeapp.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jinkoujue.nativeapp.core.Jinkoujue
-import com.jinkoujue.nativeapp.theme.Ink
-import com.jinkoujue.nativeapp.theme.RedPrimary
+import com.jinkoujue.nativeapp.theme.*
 
 private val GAN_YY = Jinkoujue.GAN_YY
 private val ZHI_YY = Jinkoujue.ZHI_YY
 
-fun wxColor(wx: String): Color = when (wx) {
-    "木" -> Color(0xFF2E7D32)
-    "火" -> Color(0xFFC62828)
-    "土" -> Color(0xFF7A5C30)
-    "金" -> Color(0xFFE8B400)
-    "水" -> Color(0xFF1565C0)
-    else -> Ink
-}
+// web: .ke-line grid-template-columns: 44px 16px 20px 34px 16px 18px 16px 16px 1fr
+private val COL_W = listOf(44f, 16f, 20f, 34f, 16f, 18f, 16f, 16f)
 
-@Composable
-fun ColoredText(text: String, fontSize: Int = 15, bold: Boolean = false) {
-    val ann = buildAnnotatedString {
-        for (ch in text) {
-            val wx = Jinkoujue.GAN_WX[ch] ?: Jinkoujue.ZHI_WX[ch]
-            val color = if (wx != null) wxColor(wx) else Ink
-            withStyle(SpanStyle(color = color, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)) { append(ch) }
-        }
-    }
-    Text(ann, fontSize = fontSize.sp)
-}
-
-@Composable
-private fun KeLine(label: String, gz: String, name: String, yyv: String, wx: String, wang: String, isYong: Boolean, markText: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Row(Modifier.weight(1f)) {
-            Text(label, fontSize = 14.sp, modifier = Modifier.width(44.dp))
-            ColoredText(gz, 14, true)
-            if (name.isNotEmpty()) { Spacer(Modifier.width(6.dp)); Text(name, fontSize = 14.sp) }
-            if (isYong) { Spacer(Modifier.width(6.dp)); Text("用", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = RedPrimary) }
-        }
-        Row {
-            Text("$yyv $wx $wang", fontSize = 14.sp)
-            if (markText.isNotEmpty()) { Spacer(Modifier.width(8.dp)); Text(markText, fontSize = 13.sp, color = RedPrimary) }
-        }
-    }
-}
-
+/**
+ * 课式卡片，与 web 版 renderKe 一致。
+ * onGanjue: 点击神将行/天干/动象时弹出歌诀 (title, text, center)
+ */
 @Suppress("UNCHECKED_CAST")
 @Composable
-fun KeCard(result: Map<String, Any>) {
+fun KeCard(result: Map<String, Any>, onGanjue: (String, String, Boolean) -> Unit) {
     val p = result["四柱"] as Map<String, String>
     val f = result["四位"] as Map<String, Any>
     val w = result["旺衰"] as Map<String, Any>
-    val yyMap = mapOf("阳" to "+", "阴" to "-")
     val yw = (result["用爻"] as Map<String, Any>)["位置"] as String
-    val kong = (result["旬空"] as List<String>).toSet()
-    val big = (result["四大空亡"] as List<String>).toSet()
+    val kong = (result["旬空"] as List<*>).map { it.toString() }.toSet()
+    val big = (result["四大空亡"] as List<*>).map { it.toString() }.toSet()
     val bigShort = Jinkoujue.DA_KONG_WX[big.joinToString("")] ?: (big.joinToString("、").ifEmpty { "无" })
     val shen = f["贵神"] as Map<String, Any>
     val jiang = f["将神"] as Map<String, Any>
     val yj = (result["月将"] as Map<String, Any>)["支"] as String
+    val nw = (w["人元"] as Map<String, Any>)["课内旺行"] as String
 
     fun mark(text: String): String {
         val parts = mutableListOf<String>()
@@ -76,17 +46,129 @@ fun KeCard(result: Map<String, Any>) {
         if (text.any { big.contains(it.toString()) }) parts.add("大空（$bigShort）")
         return parts.joinToString(" ")
     }
-    val nw = (w["人元"] as Map<String, Any>)["课内旺行"] as String
 
     Column(Modifier.fillMaxWidth()) {
-        Row { ColoredText("${p["年"]}年 ${p["月"]}月 ${p["日"]}日 ${p["时"]}时", 15, true) }
+        // 四柱行（起课时间，天干只着色不弹窗）
+        Row {
+            WxText("${p["年"]}年 ${p["月"]}月 ${p["日"]}日 ${p["时"]}时", 15, true)
+        }
         Spacer(Modifier.height(4.dp))
-        val kongText = (result["旬空"] as List<String>).joinToString("、")
-        Text("空亡:$kongText / 四大空亡:$bigShort / 月将:$yj / 课内:${nw}旺", fontSize = 13.sp, color = RedPrimary)
+        Text("空亡:${(result["旬空"] as List<*>).joinToString("、")} / 四大空亡:$bigShort / 月将:$yj / 课内:${nw}旺",
+            fontSize = 13.sp, color = KongColor)
         Spacer(Modifier.height(10.dp))
-        KeLine("人元：", f["人元"] as String, "", yyMap[GAN_YY[(f["人元"] as String)[0]]]!!, (w["人元"] as Map<String, Any>)["五行"] as String, (w["人元"] as Map<String, Any>)["旺衰"] as String, yw == "人元", mark(f["人元"] as String))
-        KeLine("贵神：", shen["干支"] as String, shen["全名"] as String, yyMap[shen["阴阳"] as String]!!, (w["贵神"] as Map<String, Any>)["五行"] as String, (w["贵神"] as Map<String, Any>)["旺衰"] as String, yw == "贵神", mark(shen["干支"] as String))
-        KeLine("将神：", jiang["干支"] as String, Jinkoujue.JIANG_NAMES[jiang["支"] as String] ?: "", yyMap[ZHI_YY[(jiang["支"] as String)[0]]]!!, (w["将神"] as Map<String, Any>)["五行"] as String, (w["将神"] as Map<String, Any>)["旺衰"] as String, yw == "将神", mark(jiang["干支"] as String))
-        KeLine("地分：", f["地分"] as String, "", yyMap[ZHI_YY[(f["地分"] as String)[0]]]!!, (w["地分"] as Map<String, Any>)["五行"] as String, (w["地分"] as Map<String, Any>)["旺衰"] as String, yw == "地分", mark(f["地分"] as String))
+
+        // 人元
+        KeLine("人元：", "", f["人元"] as String, "", yySym(GAN_YY[(f["人元"] as String)[0]] ?: ""),
+            (w["人元"] as Map<String, Any>)["五行"] as String, (w["人元"] as Map<String, Any>)["旺衰"] as String,
+            yw == "人元", mark(f["人元"] as String), null, onGanjue)
+        // 贵神（整行可点，弹贵神歌诀）
+        val guiName = if (shen["支"] == "丑") "贵人" else (shen["全名"] as String)
+        val guiText = Jinkoujue.GUI_GEJUE[shen["简称"] as String] ?: "（暂无该贵神歌诀）"
+        KeLine("贵神：", shen["干支"]?.toString()?.substring(0, 1) ?: "", shen["支"] as String,
+            guiName, shen["阴阳"] as String, (w["贵神"] as Map<String, Any>)["五行"] as String,
+            (w["贵神"] as Map<String, Any>)["旺衰"] as String, yw == "贵神", mark(shen["干支"] as String),
+            { onGanjue(guiName, guiText, true) }, onGanjue)
+        // 将神（整行可点，弹将神歌诀）
+        val jiangName = Jinkoujue.JIANG_NAMES[jiang["支"] as String] ?: (jiang["支"] as String)
+        val jiangText = Jinkoujue.JIANG_GEJUE[jiang["支"] as String] ?: "（暂无该将神歌诀）"
+        KeLine("将神：", jiang["干"] as String, jiang["支"] as String,
+            jiangName, ZHI_YY[(jiang["支"] as String)[0]] ?: "",
+            (w["将神"] as Map<String, Any>)["五行"] as String, (w["将神"] as Map<String, Any>)["旺衰"] as String,
+            yw == "将神", mark(jiang["干支"] as String), { onGanjue(jiangName, jiangText, true) }, onGanjue)
+        // 地分
+        KeLine("地分：", "", f["地分"] as String, "", yySym(ZHI_YY[(f["地分"] as String)[0]] ?: ""),
+            (w["地分"] as Map<String, Any>)["五行"] as String, (w["地分"] as Map<String, Any>)["旺衰"] as String,
+            yw == "地分", mark(f["地分"] as String), null, onGanjue)
+
+        Spacer(Modifier.height(10.dp))
+        // 神煞分位
+        val fenwei = result["神煞分位"] as Map<String, List<String>>
+        listOf("人煞", "贵煞", "将煞", "地煞").forEach { wei ->
+            val vals = fenwei[wei].orEmpty().joinToString("、")
+            Text("$wei：$vals", fontSize = 14.sp)
+        }
+        Spacer(Modifier.height(10.dp))
+        // 五动 / 三动
+        val dong = result["动象"] as Map<String, Any>
+        val wu = dong["五动"] as List<String>
+        val wdg = dong["五动天干"] as List<String>
+        val san = dong["三动"] as List<String>
+        DongLine("五动", wu, onGanjue)
+        if (wdg.isNotEmpty()) DongLine("五动·天干", wdg, onGanjue)
+        DongLine("三动", san, onGanjue)
+    }
+}
+
+private fun yySym(v: String) = if (v == "阳" || v == "+") "+" else "-"
+
+@Composable
+private fun DongLine(label: String, arr: List<String>, onGanjue: (String, String, Boolean) -> Unit) {
+    val items = arr.map { it.split("(")[0] }
+    Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.Top) {
+        Text("$label：", fontSize = 14.sp)
+        FlowChips(items, onGanjue)
+    }
+}
+
+@Composable
+private fun FlowChips(items: List<String>, onGanjue: (String, String, Boolean) -> Unit) {
+    if (items.isEmpty()) { Text("无", fontSize = 14.sp); return }
+    // 用简单的流式换行：每 4 个一行
+    items.chunked(4).forEach { chunk ->
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            chunk.forEach { name ->
+                val info = GanjueText.DONG_INFO[name]
+                Text(name, fontSize = 14.sp, color = RedPrimary,
+                    modifier = Modifier.clickable(enabled = info != null) {
+                        if (info != null) onGanjue(name, info.full, info.center)
+                    })
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeLine(
+    label: String, gan: String, zhi: String, name: String, yin: String, wx: String, wang: String,
+    isYong: Boolean, kongMark: String, onRowClick: (() -> Unit)?, onGanjue: (String, String, Boolean) -> Unit
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 22.dp)
+            .then(if (onRowClick != null) Modifier.clickable { onRowClick() } else Modifier),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // 列 1：标签 44
+        Text(label, fontSize = 14.sp, modifier = Modifier.width(COL_W[0].dp))
+        // 列 2：天干 16（可点击弹所主）
+        Box(Modifier.width(COL_W[1].dp), contentAlignment = Alignment.Center) {
+            if (gan.isNotEmpty()) {
+                val canGan = GanjueText.GAN_INFO[gan] != null
+                Text(gan, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                    color = if (canGan) wxColor(Jinkoujue.GAN_WX[gan[0]] ?: "") else Ink,
+                    modifier = Modifier.clickable(enabled = canGan) {
+                        GanjueText.GAN_INFO[gan]?.let { onGanjue(gan, it, false) }
+                    })
+            }
+        }
+        // 列 3：地支 20（c-zhi padding-left 5）
+        Box(Modifier.width(COL_W[2].dp), contentAlignment = Alignment.Center) {
+            if (zhi.isNotEmpty()) WxText(zhi, 14, true)
+        }
+        // 列 4：神名 34
+        Text(name, fontSize = 12.sp, modifier = Modifier.width(COL_W[3].dp), maxLines = 1)
+        // 列 5：用 16
+        Box(Modifier.width(COL_W[4].dp), contentAlignment = Alignment.Center) {
+            if (isYong) Text("用", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = RedPrimary)
+        }
+        // 列 6：阴阳 18
+        Text(yySym(yin), fontSize = 14.sp, modifier = Modifier.width(COL_W[5].dp), textAlign = TextAlign.Center)
+        // 列 7：五行 16
+        Text(wx, fontSize = 14.sp, modifier = Modifier.width(COL_W[6].dp), textAlign = TextAlign.Center, color = wxColor(wx))
+        // 列 8：旺衰 16
+        Text(wang, fontSize = 14.sp, modifier = Modifier.width(COL_W[7].dp), textAlign = TextAlign.Center)
+        // 列 9：空亡标记（1fr）
+        if (kongMark.isNotEmpty()) Text(kongMark, fontSize = 13.sp, color = KongColor)
     }
 }

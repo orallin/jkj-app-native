@@ -1,0 +1,270 @@
+package com.jinkoujue.nativeapp.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.jinkoujue.nativeapp.core.Jinkoujue
+import com.jinkoujue.nativeapp.theme.*
+
+// ---------- 顶部标题栏（web: .topbar 红色 tab 带下划线） ----------
+@Composable
+fun TopTabBar() {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .background(CardColor)
+            .padding(start = 20.dp, top = 14.dp, bottom = 10.dp, end = 20.dp)
+    ) {
+        Column {
+            Text("金口诀", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = RedPrimary)
+            Box(Modifier.width(38.dp).height(3.dp).clip(RoundedCornerShape(3.dp)).background(RedPrimary))
+        }
+    }
+}
+
+// ---------- 底部导航（web: .bottom-nav） ----------
+@Composable
+fun AppBottomNav(current: String, onTool: () -> Unit, onArchive: () -> Unit) {
+    Row(Modifier.fillMaxWidth().background(CardColor).padding(vertical = 8.dp)) {
+        NavItem("起课", current == "tool", onTool, Modifier.weight(1f))
+        NavItem("档案", current == "archive", onArchive, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun NavItem(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    Column(
+        modifier.clickable { onClick() },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        val color = if (selected) RedPrimary else Muted
+        Text(label, fontSize = 12.sp, color = color, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+    }
+}
+
+// ---------- 通用底部抽屉（web: .sheet）-- 自绘实现，避免实验性 API 版本差异 ----------
+@Composable
+fun BottomSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .background(CardColor, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
+                    .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)
+            ) {
+                Box(
+                    Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(3.dp))
+                        .background(Color(0xFFDDDDDD)).align(Alignment.CenterHorizontally)
+                )
+                Spacer(Modifier.height(14.dp))
+                content()
+            }
+        }
+    }
+}
+
+// ---------- 抽屉标题行（web: .sheet-title-row） ----------
+@Composable
+fun SheetTitleRow(title: String, current: String? = null) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        if (current != null) Text("当前：$current", fontSize = 14.sp, color = Muted)
+    }
+}
+
+// ---------- 完成按钮（web: .dlg-ok.wide） ----------
+@Composable
+fun WideOkButton(label: String = "完成", onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().height(46.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = RedPrimary)
+    ) { Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+}
+
+// ---------- 通用中央对话框（web: .dialog） ----------
+@Composable
+fun CenterDialog(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 30.dp)
+                .background(CardColor, RoundedCornerShape(18.dp))
+                .padding(22.dp)
+        ) {
+            Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 18.dp))
+            content()
+        }
+    }
+}
+
+// ---------- 选择 Chip（web: .choice-chip） ----------
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, fontSize = 15.sp) },
+        modifier = modifier,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = RedPrimary,
+            selectedLabelColor = Color.White
+        )
+    )
+}
+
+// ---------- 地支九宫格（web: .zhi-grid，4 列） ----------
+@Composable
+fun ZhiGrid(selected: String, onSelect: (String) -> Unit, includeEmpty: Boolean = false) {
+    val items = if (includeEmpty) listOf("") + Jinkoujue.ZHI.map { it.toString() }
+                else Jinkoujue.ZHI.map { it.toString() }
+    items.chunked(4).forEach { row ->
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            row.forEach { z ->
+                val on = z == selected
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(46.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (on) RedPrimary else CardColor)
+                        .border(1.dp, if (on) RedPrimary else Color(0xFFD8D8DC), RoundedCornerShape(12.dp))
+                        .clickable { onSelect(z) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    val color = if (on) Color.White else wxColor(Jinkoujue.ZHI_WX[z.firstOrNull() ?: '子'] ?: "")
+                    Text(if (z.isEmpty()) "空" else z, fontSize = 17.sp, color = color)
+                }
+            }
+        }
+    }
+}
+
+// ---------- 字段卡片（web: .field / .select-field） ----------
+@Composable
+fun FieldCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(CardColor, RoundedCornerShape(14.dp))
+            .border(1.dp, LineColor, RoundedCornerShape(14.dp))
+            .padding(horizontal = 18.dp, vertical = 16.dp)
+            .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
+        verticalAlignment = Alignment.CenterVertically,
+        content = content
+    )
+}
+
+// ---------- 主按钮（web: .btn-pai / .btn-reset） ----------
+@Composable
+fun PrimaryButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(48.dp),
+        shape = RoundedCornerShape(28.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = RedPrimary)
+    ) { Text(label, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+}
+
+@Composable
+fun OutlineButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.height(48.dp),
+        shape = RoundedCornerShape(28.dp),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, RedPrimary),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = RedPrimary)
+    ) { Text(label, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+}
+
+// ---------- 分组横条（web: .group-bar） ----------
+@Composable
+fun GroupBar(groups: List<Pair<String, String>>, selectedId: String, onSelect: (String) -> Unit, onAdd: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.weight(1f)) {
+            groups.forEach { (id, name) ->
+                val on = id == selectedId
+                Box(
+                    Modifier
+                        .padding(end = 10.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(if (on) RedPrimary else CardColor)
+                        .border(1.dp, if (on) RedPrimary else Color(0xFFD8D8DC), RoundedCornerShape(20.dp))
+                        .clickable { onSelect(id) }
+                        .padding(horizontal = 18.dp, vertical = 8.dp)
+                ) {
+                    Text(name, fontSize = 14.sp, color = if (on) Color.White else Color(0xFF555555))
+                }
+            }
+        }
+        Box(
+            Modifier
+                .size(36.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(CardColor)
+                .border(1.dp, Color(0xFFD8D8DC), RoundedCornerShape(18.dp))
+                .clickable { onAdd() },
+            contentAlignment = Alignment.Center
+        ) { Text("＋", fontSize = 22.sp, color = Color(0xFF888888)) }
+    }
+}
+
+// ---------- 五行着色文本（web: wxSpan） ----------
+@Composable
+fun WxText(text: String, fontSize: Int = 14, bold: Boolean = false, colorOverride: Color? = null) {
+    val ann = androidx.compose.ui.text.buildAnnotatedString {
+        for (ch in text) {
+            val wx = Jinkoujue.GAN_WX[ch] ?: Jinkoujue.ZHI_WX[ch]
+            val c = colorOverride ?: (if (wx != null) wxColor(wx) else Ink)
+            withStyle(
+                androidx.compose.ui.text.SpanStyle(
+                    color = c,
+                    fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal
+                )
+            ) { append(ch) }
+        }
+    }
+    Text(ann, fontSize = fontSize.sp)
+}
+
+// ---------- 中央内容卡片（web: .card / .info-card） ----------
+@Composable
+fun InfoCard(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(CardColor, RoundedCornerShape(14.dp))
+            .border(1.dp, LineColor, RoundedCornerShape(14.dp))
+            .padding(14.dp),
+        content = content
+    )
+}
+
+@Composable
+fun SectionTitle(text: String) {
+    Text(text, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Ink)
+}
+
+@Composable
+fun CenterNote(text: String) {
+    Text(text, fontSize = 13.sp, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+}
