@@ -661,7 +661,7 @@ object Jinkoujue {
         )
         val f = fourView(four)
         val monthZhi = pillars["月"]!![1]
-        val fourEls = listOf(GAN_WX[renyuan]!!, gs["五行"] as String, ZHI_WX[jsZhi]!!, ZHI_WX[difeng]!!)
+        val fourEls = listOf(GAN_WX[renyuan]!!, gs["五行"] as String, ZHI_WX[jsZhi]!!, ZHI_WX[difeng[0]]!!)
         val nw = neikeWangXing(fourEls)
         val wang = linkedMapOf<String, Any>()
         listOf("人元", "贵神", "将神", "地分").forEachIndexed { i, name ->

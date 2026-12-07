@@ -54,6 +54,7 @@ fun ToolScreen(vm: AppViewModel, onCalculated: () -> Unit) {
 }
 
 /** 轻量换行 Chip 组，避免依赖 FlowRow 实验 API。 */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FlowRowWrap(items: List<String>, selected: String, onSelect: (String) -> Unit) {
     // 用 Column + Row 手动每 6 个一行
