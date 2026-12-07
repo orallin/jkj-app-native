@@ -231,21 +231,23 @@ fun GroupBar(groups: List<Pair<String, String>>, selectedId: String, onSelect: (
 // ---------- 五行着色文本（web: wxSpan） ----------
 @Composable
 fun WxText(text: String, fontSize: Int = 14, bold: Boolean = false, colorOverride: Color? = null) {
-    val ann = androidx.compose.ui.text.buildAnnotatedString {
-        for (ch in text) {
-            val wx = Jinkoujue.GAN_WX[ch] ?: Jinkoujue.ZHI_WX[ch]
-            val c = colorOverride ?: (if (wx != null) wxColor(wx) else Ink)
-            pushStyle(
-                androidx.compose.ui.text.SpanStyle(
-                    color = c,
-                    fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal
-                )
-            )
-            append(ch)
-            popStyle()
-        }
+    // 直接用 AnnotatedString 构造函数，避免依赖 buildAnnotatedString 作用域内的
+    // withStyle/pushStyle/popStyle（不同 Compose 版本签名有差异，易编译失败）。
+    val styles = text.mapIndexed { i, ch ->
+        val wx = Jinkoujue.GAN_WX[ch] ?: Jinkoujue.ZHI_WX[ch]
+        val c = colorOverride ?: (if (wx != null) wxColor(wx) else Ink)
+        androidx.compose.ui.text.AnnotatedString.Range(
+            androidx.compose.ui.text.SpanStyle(
+                color = c,
+                fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal
+            ),
+            i, i + 1
+        )
     }
-    Text(ann, fontSize = fontSize.sp)
+    Text(
+        androidx.compose.ui.text.AnnotatedString(text = text, spanStyles = styles),
+        fontSize = fontSize.sp
+    )
 }
 
 // ---------- 中央内容卡片（web: .card / .info-card） ----------
