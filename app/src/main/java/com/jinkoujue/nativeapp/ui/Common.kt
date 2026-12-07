@@ -235,12 +235,14 @@ fun WxText(text: String, fontSize: Int = 14, bold: Boolean = false, colorOverrid
         for (ch in text) {
             val wx = Jinkoujue.GAN_WX[ch] ?: Jinkoujue.ZHI_WX[ch]
             val c = colorOverride ?: (if (wx != null) wxColor(wx) else Ink)
-            withStyle(
+            pushStyle(
                 androidx.compose.ui.text.SpanStyle(
                     color = c,
                     fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal
                 )
-            ) { append(ch) }
+            )
+            append(ch)
+            popStyle()
         }
     }
     Text(ann, fontSize = fontSize.sp)

@@ -40,8 +40,8 @@ fun TimeSheet(vm: AppViewModel, onDismiss: () -> Unit) {
             listOf("gregorian" to "公历", "lunar" to "农历", "ganzhi" to "干支").forEachIndexed { idx, (key, label) ->
                 val on = cal == key
                 val shape = when (idx) {
-                    0 -> RoundedCornerShape(startTop = 9.dp, startBottom = 9.dp)
-                    2 -> RoundedCornerShape(endTop = 9.dp, endBottom = 9.dp)
+                    0 -> RoundedCornerShape(topStart = 9.dp, bottomStart = 9.dp)
+                    2 -> RoundedCornerShape(topEnd = 9.dp, bottomEnd = 9.dp)
                     else -> RoundedCornerShape(0.dp)
                 }
                 Box(

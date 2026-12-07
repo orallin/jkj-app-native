@@ -130,7 +130,7 @@ private fun ChoiceSheet(vm: AppViewModel, kind: String, onDismiss: () -> Unit) {
     when (kind) {
         "difeng" -> BottomSheet(onDismiss) {
             SheetTitleRow("地分选择", vm.difeng.value)
-            ZhiGrid(vm.difeng.value) { vm.difeng.value = it; vm.rerenderIfResult() }
+            ZhiGrid(vm.difeng.value, onSelect = { vm.difeng.value = it; vm.rerenderIfResult() })
             Spacer(Modifier.height(16.dp))
             WideOkButton(onClick = onDismiss)
         }
@@ -140,7 +140,7 @@ private fun ChoiceSheet(vm: AppViewModel, kind: String, onDismiss: () -> Unit) {
                 ChoiceChip("节气", vm.boundary.value == "jie", { vm.boundary.value = "jie"; vm.rerenderIfResult() }, Modifier.weight(1f))
                 ChoiceChip("中气", vm.boundary.value == "zhongqi", { vm.boundary.value = "zhongqi"; vm.rerenderIfResult() }, Modifier.weight(1f))
             }
-            ZhiGrid(vm.yuejiang.value) { vm.yuejiang.value = if (vm.yuejiang.value == it) "" else it; vm.rerenderIfResult() }
+            ZhiGrid(vm.yuejiang.value, onSelect = { vm.yuejiang.value = if (vm.yuejiang.value == it) "" else it; vm.rerenderIfResult() })
             Spacer(Modifier.height(16.dp))
             WideOkButton(onClick = onDismiss)
         }
@@ -156,7 +156,7 @@ private fun ChoiceSheet(vm: AppViewModel, kind: String, onDismiss: () -> Unit) {
         }
         "benming" -> BottomSheet(onDismiss) {
             SheetTitleRow("本命", vm.benming.value.ifEmpty { "空" })
-            ZhiGrid(vm.benming.value, includeEmpty = true) { vm.benming.value = it }
+            ZhiGrid(vm.benming.value, includeEmpty = true, onSelect = { vm.benming.value = it })
             Spacer(Modifier.height(16.dp))
             WideOkButton(onClick = onDismiss)
         }

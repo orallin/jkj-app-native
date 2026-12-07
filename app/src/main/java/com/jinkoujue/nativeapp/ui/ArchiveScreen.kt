@@ -67,7 +67,7 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
     Column(Modifier.fillMaxSize().background(BgColor)) {
         TopTabBar()
         // 计数（右对齐）+ 导入导出
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             val shown = archives.filter { vm.archiveGroup.value == "g_all" || it.gid == vm.archiveGroup.value }
             Text("共 ${shown.size} 条", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
             Text("导入/导出 ▾", fontSize = 13.sp, color = RedPrimary, modifier = Modifier.clickable { showTransfer = true })

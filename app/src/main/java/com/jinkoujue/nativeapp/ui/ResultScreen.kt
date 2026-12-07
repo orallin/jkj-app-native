@@ -152,7 +152,7 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
     if (difengSheet) {
         BottomSheet(onDismiss = { difengSheet = false }) {
             SheetTitleRow("更换地分", vm.difeng.value)
-            ZhiGrid(vm.difeng.value) { vm.difeng.value = it; vm.rerenderIfResult() }
+            ZhiGrid(vm.difeng.value, onSelect = { vm.difeng.value = it; vm.rerenderIfResult() })
             Spacer(Modifier.height(16.dp))
             WideOkButton(onClick = { difengSheet = false })
         }
