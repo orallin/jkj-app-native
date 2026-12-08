@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -270,7 +272,9 @@ fun OutlineButton(label: String, onClick: () -> Unit, modifier: Modifier = Modif
 @Composable
 fun GroupBar(groups: List<Pair<String, String>>, selectedId: String, onSelect: (String) -> Unit, onAdd: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f)) {
+        // 分组过多时横向滚动查看；weight(1f) 让“＋”按钮固定在右侧不被挤出。
+        // 对齐 web .group-scroll：overflow-x:auto + min-width:0（Compose 的 horizontalScroll 天然可收缩）。
+        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
             groups.forEach { (id, name) ->
                 val on = id == selectedId
                 Box(
