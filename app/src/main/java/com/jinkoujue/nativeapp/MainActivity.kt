@@ -4,8 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import com.jinkoujue.nativeapp.data.Archive
@@ -21,10 +20,14 @@ class MainActivity : ComponentActivity() {
                 var screen by remember { mutableStateOf("tool") }
 
                 Column(Modifier.fillMaxSize()) {
-                    when (screen) {
-                        "tool" -> ToolScreen(vm, onCalculated = { screen = "result" })
-                        "result" -> ResultScreen(vm, onBack = { screen = vm.resultFrom.value })
-                        "archive" -> ArchiveScreen(vm, onOpen = { _: Archive -> vm.resultFrom.value = "archive"; screen = "result" })
+                    // 内容区用 weight(1f) 占剩余高度，把底部导航留在屏幕底部。
+                    // 不能再让 ToolScreen 的 fillMaxSize() 吃满整个 Column，否则导航被挤出屏幕。
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        when (screen) {
+                            "tool" -> ToolScreen(vm, onCalculated = { screen = "result" })
+                            "result" -> ResultScreen(vm, onBack = { screen = vm.resultFrom.value })
+                            "archive" -> ArchiveScreen(vm, onOpen = { _: Archive -> vm.resultFrom.value = "archive"; screen = "result" })
+                        }
                     }
                     // web 版：结果页隐藏底部导航，起课/档案页显示
                     if (screen != "result") {

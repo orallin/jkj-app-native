@@ -16,13 +16,6 @@ import androidx.compose.ui.unit.sp
 import com.jinkoujue.nativeapp.core.Jinkoujue
 import com.jinkoujue.nativeapp.theme.RedSoft
 
-private val QG_LAYOUT = listOf(
-    Triple("巳", 1, 1), Triple("午", 1, 2), Triple("未", 1, 3), Triple("申", 1, 4),
-    Triple("辰", 2, 1), Triple("酉", 2, 4),
-    Triple("卯", 3, 1), Triple("戌", 3, 4),
-    Triple("寅", 4, 1), Triple("丑", 4, 2), Triple("子", 4, 3), Triple("亥", 4, 4)
-)
-
 private fun qgWangColor(v: String) = if (v == "旺" || v == "死") Color(0xFFC0392B) else Color(0xFF222222)
 
 @Suppress("UNCHECKED_CAST")
@@ -35,31 +28,53 @@ fun QuangongDialog(vm: AppViewModel, onDismiss: () -> Unit, onPick: () -> Unit) 
             .padding(12.dp)
             .width(352.dp)
     ) {
-            for (r in 1..4) {
-                Row(Modifier.fillMaxWidth()) {
-                    for (c in 1..4) {
-                        val cell = QG_LAYOUT.find { it.second == r && it.third == c }
-                        when {
-                            cell != null -> Box(
-                                // 去掉格间 padding，宫位紧贴（对齐 web 的 1px 紧密网格）
-                                Modifier.weight(1f).height(96.dp)
-                                    .background(if (cell.first == vm.difeng.value) RedSoft else Color.White)
-                                    .border(1.dp, Color(0xFFE5E5E8))
-                                    .clickable { vm.switchDifeng(cell.first); onPick() }
-                            ) { QuangongCell(vm = vm, z = cell.first) }
-                            r == 2 && c == 2 -> Box(
-                                Modifier.weight(1f).height(96.dp).padding(4.dp),
-                                Alignment.Center
-                            ) {
-                                Text("点击对应\n【十二宫位】\n可以切换地分", fontSize = 13.sp,
-                                    color = Color(0xFF333333), textAlign = TextAlign.Center, lineHeight = 22.sp)
-                            }
-                            r in 2..3 && c in 2..3 -> Box(Modifier.weight(1f).height(96.dp))
-                        }
-                    }
+        // 整宫为 4×4 网格：宫位紧贴，中间 2×2 是一整块空白说明区（对齐 web .qg-note grid-column:2/4;grid-row:2/4）
+        Column {
+            // 第1行：巳 午 未 申
+            Row(Modifier.fillMaxWidth()) {
+                listOf("巳", "午", "未", "申").forEach { z ->
+                    QgCellBox(vm, z, Modifier.weight(1f), onPick)
                 }
             }
+            // 第2-3行：左列(辰/卯) + 中间说明(跨2列2行的整体，文字居中) + 右列(酉/戌)
+            Row(Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    QgCellBox(vm, "辰", Modifier.fillMaxWidth(), onPick)
+                    QgCellBox(vm, "卯", Modifier.fillMaxWidth(), onPick)
+                }
+                Box(Modifier.weight(2f).height(192.dp), Alignment.Center) {
+                    Text(
+                        "点击对应\n【十二宫位】\n可以切换地分",
+                        fontSize = 13.sp,
+                        color = Color(0xFF333333),
+                        textAlign = TextAlign.Center,
+                        lineHeight = 22.sp
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    QgCellBox(vm, "酉", Modifier.fillMaxWidth(), onPick)
+                    QgCellBox(vm, "戌", Modifier.fillMaxWidth(), onPick)
+                }
+            }
+            // 第4行：寅 丑 子 亥
+            Row(Modifier.fillMaxWidth()) {
+                listOf("寅", "丑", "子", "亥").forEach { z ->
+                    QgCellBox(vm, z, Modifier.weight(1f), onPick)
+                }
+            }
+        }
     }
+}
+
+@Composable
+private fun QgCellBox(vm: AppViewModel, z: String, modifier: Modifier, onPick: () -> Unit) {
+    Box(
+        modifier
+            .height(96.dp)
+            .background(if (z == vm.difeng.value) RedSoft else Color.White)
+            .border(1.dp, Color(0xFFE5E5E8))
+            .clickable { vm.switchDifeng(z); onPick() }
+    ) { QuangongCell(vm = vm, z = z) }
 }
 
 @Suppress("UNCHECKED_CAST")
