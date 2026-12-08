@@ -55,7 +55,10 @@ private fun NavItem(label: String, selected: Boolean, onClick: () -> Unit, modif
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        val color = if (selected) RedPrimary else Muted
+        val color = if (selected) RedPrimary else Color(0xFF9A9AA0)
+        // 对齐 web：图标行（符号近似） + 文字行
+        Text(if (label == "起课") "▤" else "▣", fontSize = 22.sp, color = color)
+        Spacer(Modifier.height(3.dp))
         Text(label, fontSize = 12.sp, color = color, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
     }
 }
@@ -130,20 +133,43 @@ fun WideOkButton(label: String = "完成", onClick: () -> Unit) {
     ) { Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
 }
 
-// ---------- 通用中央对话框（web: .dialog） ----------
+// ---------- 通用遮罩对话框：点蒙板关闭、点内容不关闭（对齐 web 所有 dialog）----------
+// 全屏 Box 负责蒙板点击关闭；内容 Column 在最外层吞点击（避免点击卡片边缘穿透到蒙板）。
+@Composable
+fun ScrimDialog(
+    onDismiss: () -> Unit,
+    cardModifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val contentInteraction = remember { MutableInteractionSource() }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(
+            Modifier.fillMaxSize().clickable { onDismiss() }, // 点蒙板关闭
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                Modifier
+                    .clickable(interactionSource = contentInteraction, indication = null, onClick = {})
+                    .then(cardModifier)
+            ) { // 点内容吞掉，避免误关
+                content()
+            }
+        }
+    }
+}
+
 @Composable
 fun CenterDialog(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 30.dp)
-                .background(CardColor, RoundedCornerShape(18.dp))
-                .padding(22.dp)
-        ) {
-            Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 18.dp))
-            content()
-        }
+    ScrimDialog(
+        onDismiss,
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 30.dp)
+            .background(CardColor, RoundedCornerShape(18.dp))
+            .padding(22.dp)
+    ) {
+        Text(title, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 18.dp))
+        content()
     }
 }
 

@@ -13,7 +13,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import com.jinkoujue.nativeapp.core.Jinkoujue
 import com.jinkoujue.nativeapp.theme.RedSoft
 
@@ -41,20 +40,21 @@ private fun QgRow(gan: String, zhi: String, shenName: String, wang: String) {
 @Suppress("UNCHECKED_CAST")
 @Composable
 fun QuangongDialog(vm: AppViewModel, onDismiss: () -> Unit, onPick: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
-        Column(
-            Modifier
-                .background(Color.White, RoundedCornerShape(14.dp))
-                .padding(12.dp)
-                .width(352.dp)
-        ) {
+    ScrimDialog(
+        onDismiss,
+        Modifier
+            .background(Color.White, RoundedCornerShape(14.dp))
+            .padding(12.dp)
+            .width(352.dp)
+    ) {
             for (r in 1..4) {
                 Row(Modifier.fillMaxWidth()) {
                     for (c in 1..4) {
                         val cell = QG_LAYOUT.find { it.second == r && it.third == c }
                         when {
                             cell != null -> Box(
-                                Modifier.weight(1f).height(96.dp).padding(2.dp)
+                                // 去掉格间 padding，宫位紧贴（对齐 web 的 1px 紧密网格）
+                                Modifier.weight(1f).height(96.dp)
                                     .background(if (cell.first == vm.difeng.value) RedSoft else Color.White)
                                     .border(1.dp, Color(0xFFE5E5E8))
                                     .clickable { vm.switchDifeng(cell.first); onPick() }
@@ -71,7 +71,6 @@ fun QuangongDialog(vm: AppViewModel, onDismiss: () -> Unit, onPick: () -> Unit) 
                     }
                 }
             }
-        }
     }
 }
 

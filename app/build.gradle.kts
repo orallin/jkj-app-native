@@ -11,14 +11,28 @@ android {
         applicationId = "com.jinkoujue.nativeapp"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
 
+    // 固定签名：确保每次构建签名一致，可直接覆盖安装并保留数据
+    signingConfigs {
+        create("jkj") {
+            storeFile = file("jkj.jks")
+            storePassword = "jkj2026"
+            keyAlias = "jkj"
+            keyPassword = "jkj2026"
+            storeType = "PKCS12"
+        }
+    }
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("jkj")
+        }
         release {
+            signingConfig = signingConfigs.getByName("jkj")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }

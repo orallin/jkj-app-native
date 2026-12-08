@@ -2,6 +2,7 @@ package com.jinkoujue.nativeapp
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,13 @@ class MainActivity : ComponentActivity() {
                             onArchive = { screen = "archive" }
                         )
                     }
+                }
+
+                // 系统返回键：对齐 web 的 __appBack —— 结果页回来源页、档案页回起课页。
+                // 起课页不接管，交给系统默认退出。
+                BackHandler(enabled = screen != "tool") {
+                    if (screen == "result") screen = vm.resultFrom.value
+                    else if (screen == "archive") screen = "tool"
                 }
             }
         }

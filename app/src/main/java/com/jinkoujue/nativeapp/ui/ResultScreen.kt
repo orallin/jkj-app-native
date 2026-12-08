@@ -22,8 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinkoujue.nativeapp.core.Jinkoujue
 import com.jinkoujue.nativeapp.theme.*
 
@@ -152,9 +150,9 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
     if (difengSheet) {
         BottomSheet(onDismiss = { difengSheet = false }) {
             SheetTitleRow("更换地分", vm.difeng.value)
-            ZhiGrid(vm.difeng.value, onSelect = { vm.difeng.value = it; vm.rerenderIfResult() })
-            Spacer(Modifier.height(16.dp))
-            WideOkButton(onClick = { difengSheet = false })
+            ZhiGrid(vm.difeng.value, onSelect = {
+                vm.difeng.value = it; vm.rerenderIfResult(); difengSheet = false
+            })
         }
     }
     if (quangongOpen) QuangongDialog(vm, onDismiss = { quangongOpen = false }, onPick = { quangongOpen = false })
@@ -206,23 +204,21 @@ private fun ToolChip(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun GejueDialog(title: String, text: String, center: Boolean, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 28.dp)
-                .background(CardColor, RoundedCornerShape(16.dp))
-                .clickable { onDismiss() }
-                .padding(horizontal = 20.dp, vertical = 20.dp)
-        ) {
-            Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = RedPrimary,
-                modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-            Spacer(Modifier.height(10.dp))
-            val t = if (center) text else text
-            Text(t, fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
-                textAlign = if (center) TextAlign.Center else TextAlign.Start,
-                modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()))
-        }
+    ScrimDialog(
+        onDismiss,
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 28.dp)
+            .background(CardColor, RoundedCornerShape(16.dp))
+            .padding(horizontal = 20.dp, vertical = 20.dp)
+    ) {
+        Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = RedPrimary,
+            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        Spacer(Modifier.height(10.dp))
+        val t = if (center) text else text
+        Text(t, fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
+            textAlign = if (center) TextAlign.Center else TextAlign.Start,
+            modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()))
     }
 }
 

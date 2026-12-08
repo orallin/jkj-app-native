@@ -25,8 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.jinkoujue.nativeapp.data.Archive
 import com.jinkoujue.nativeapp.data.ArchiveTransfer
 import com.jinkoujue.nativeapp.theme.*
@@ -205,17 +203,16 @@ private fun SwipeArchiveItem(
 
 @Composable
 private fun IosDialog(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 36.dp)
-                .background(Color(0xFFF7F7F8), RoundedCornerShape(16.dp))
-                .padding(22.dp)
-        ) {
-            Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.padding(bottom = 10.dp))
-            content()
-        }
+    ScrimDialog(
+        onDismiss,
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 36.dp)
+            .background(Color(0xFFF7F7F8), RoundedCornerShape(16.dp))
+            .padding(22.dp)
+    ) {
+        Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.padding(bottom = 10.dp))
+        content()
     }
 }
 
