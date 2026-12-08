@@ -25,18 +25,6 @@ private val QG_LAYOUT = listOf(
 
 private fun qgWangColor(v: String) = if (v == "旺" || v == "死") Color(0xFFC0392B) else Color(0xFF222222)
 
-@Composable
-private fun QgRow(gan: String, zhi: String, shenName: String, wang: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        WxText(gan, 14, true)
-        Spacer(Modifier.width(4.dp))
-        WxText(zhi, 14, true)
-        Text(shenName, fontSize = 12.sp, textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f).padding(end = 2.dp), maxLines = 1)
-        Text(wang, fontSize = 14.sp, color = qgWangColor(wang))
-    }
-}
-
 @Suppress("UNCHECKED_CAST")
 @Composable
 fun QuangongDialog(vm: AppViewModel, onDismiss: () -> Unit, onPick: () -> Unit) {
@@ -83,12 +71,50 @@ private fun QuangongCell(vm: AppViewModel, z: String) {
     val w = r["旺衰"] as Map<String, Any>
     val shen = f["贵神"] as Map<String, Any>
     val jiang = f["将神"] as Map<String, Any>
-    Column(Modifier.fillMaxWidth().padding(2.dp)) {
-        QgRow("", f["人元"] as String, "", (w["人元"] as Map<String, Any>)["旺衰"] as String)
-        QgRow((shen["干支"] as String).substring(0, 1), shen["支"] as String,
-            if (shen["支"] == "丑") "贵人" else (shen["全名"] as String), (w["贵神"] as Map<String, Any>)["旺衰"] as String)
-        QgRow(jiang["干"] as String, jiang["支"] as String,
-            Jinkoujue.JIANG_NAMES[jiang["支"] as String] ?: "", (w["将神"] as Map<String, Any>)["旺衰"] as String)
-        QgRow("", f["地分"] as String, "", (w["地分"] as Map<String, Any>)["旺衰"] as String)
+
+    // 与 web 每格 .qg-cell 的 4 列独立 grid 等价：列是主体，四行共享同一套列宽。
+    // 列1 天干｜列2 核心支（人元·贵神支·将神支·地分竖直对齐）｜列3 神名｜列4 旺衰。
+    // 人元/地分无天干 → 天干列对应行留空。
+    val gan = listOf("", (shen["干支"] as String).substring(0, 1), jiang["干"] as String, "")
+    val zhi = listOf(f["人元"] as String, shen["支"] as String, jiang["支"] as String, f["地分"] as String)
+    val shenName = listOf(
+        "",
+        if (shen["支"] == "丑") "贵人" else (shen["全名"] as String),
+        Jinkoujue.JIANG_NAMES[jiang["支"] as String] ?: "",
+        ""
+    )
+    val wang = listOf(
+        (w["人元"] as Map<String, Any>)["旺衰"] as String,
+        (w["贵神"] as Map<String, Any>)["旺衰"] as String,
+        (w["将神"] as Map<String, Any>)["旺衰"] as String,
+        (w["地分"] as Map<String, Any>)["旺衰"] as String
+    )
+    val rowH = 21.dp // web line-height 1.5 × 14px ≈ 21px
+    // 对齐 web .qg-cell 的 padding:4px 2px（上下 4dp、左右 2dp）
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 2.dp)) {
+        // 列1 天干 14dp，居中；web wxSpan 只着色不加粗
+        Column(Modifier.width(14.dp)) {
+            gan.forEach { t -> Box(Modifier.height(rowH).fillMaxWidth(), Alignment.Center) { WxText(t, 14) } }
+        }
+        // 列2 核心支 14dp，居中——人元/贵神支/将神支/地分竖直对齐同一列
+        Column(Modifier.width(14.dp)) {
+            zhi.forEach { t -> Box(Modifier.height(rowH).fillMaxWidth(), Alignment.Center) { WxText(t, 14) } }
+        }
+        // 列3 神名 1fr，左对齐 + 4dp，超长省略
+        Column(Modifier.weight(1f)) {
+            shenName.forEach { t ->
+                Box(Modifier.height(rowH).fillMaxWidth(), Alignment.CenterStart) {
+                    Text(t, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(start = 4.dp))
+                }
+            }
+        }
+        // 列4 旺衰 14dp，右对齐
+        Column(Modifier.width(14.dp)) {
+            wang.forEach { t ->
+                Box(Modifier.height(rowH).fillMaxWidth(), Alignment.CenterEnd) {
+                    Text(t, fontSize = 14.sp, color = qgWangColor(t), textAlign = TextAlign.End, maxLines = 1)
+                }
+            }
+        }
     }
 }

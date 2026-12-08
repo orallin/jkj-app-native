@@ -7,6 +7,9 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,9 +45,18 @@ fun TopTabBar() {
 // ---------- 底部导航（web: .bottom-nav） ----------
 @Composable
 fun AppBottomNav(current: String, onTool: () -> Unit, onArchive: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(CardColor).padding(vertical = 8.dp)) {
-        NavItem("起课", current == "tool", onTool, Modifier.weight(1f))
-        NavItem("档案", current == "archive", onArchive, Modifier.weight(1f))
+    Column(Modifier.fillMaxWidth().background(CardColor)) {
+        // 对齐 web .bottom-nav 的 border-top:1px solid var(--line)
+        Box(Modifier.fillMaxWidth().height(1.dp).background(LineColor))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
+                .navigationBarsPadding() // 对齐 web 的 safe-bottom，避免手势条遮挡
+        ) {
+            NavItem("起课", current == "tool", onTool, Modifier.weight(1f))
+            NavItem("档案", current == "archive", onArchive, Modifier.weight(1f))
+        }
     }
 }
 
@@ -56,8 +68,9 @@ private fun NavItem(label: String, selected: Boolean, onClick: () -> Unit, modif
         verticalArrangement = Arrangement.Center
     ) {
         val color = if (selected) RedPrimary else Color(0xFF9A9AA0)
-        // 对齐 web：图标行（符号近似） + 文字行
-        Text(if (label == "起课") "▤" else "▣", fontSize = 22.sp, color = color)
+        // 对齐 web .nav-ico：线性 SVG 图标（起课=文档列表，档案=文件夹），24dp
+        val icon = if (label == "起课") Icons.Outlined.Description else Icons.Outlined.Folder
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
         Spacer(Modifier.height(3.dp))
         Text(label, fontSize = 12.sp, color = color, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
     }
