@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -64,6 +65,7 @@ private fun NavItem(label: String, selected: Boolean, onClick: () -> Unit, modif
 @Composable
 fun BottomSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     var dragY by remember { mutableStateOf(0f) }
+    val contentInteraction = remember { MutableInteractionSource() }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(
             Modifier
@@ -75,7 +77,7 @@ fun BottomSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Un
                 Modifier
                     .fillMaxWidth()
                     .offset(y = dragY.dp)
-                    .clickable(interactionSource = null, indication = null, onClick = {}) // 吞掉内容区点击，避免误关
+                    .clickable(interactionSource = contentInteraction, indication = null, onClick = {}) // 吞掉内容区点击，避免误关
                     .background(CardColor, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
                     .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)
             ) {
