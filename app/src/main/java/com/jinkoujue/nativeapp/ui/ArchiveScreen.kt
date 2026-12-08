@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -152,6 +153,10 @@ private fun SwipeArchiveItem(
     var offset by remember { mutableFloatStateOf(0f) }
     val animated by animateFloatAsState(targetValue = offset)
     val actionsWidth = 152.dp
+    // 关键：拖拽 offset 是像素，滑出阈值必须按像素算，否则高密度屏上 152dp 换算后
+    // 卡片只滑出一小截，露出半个删除按钮。混合版 152px 是逻辑像素，两版对齐需转 px。
+    val density = LocalDensity.current
+    val actionsPx = with(density) { actionsWidth.toPx() }
     Box(
         Modifier
             .fillMaxWidth()
@@ -176,9 +181,9 @@ private fun SwipeArchiveItem(
                 .pointerInput(Unit) {
                     detectHorizontalDragGestures(
                         onHorizontalDrag = { _, dx ->
-                            offset = (offset + dx).coerceIn(-152f, 0f)
+                            offset = (offset + dx).coerceIn(-actionsPx, 0f)
                         },
-                        onDragEnd = { offset = if (offset < -64f) -152f else 0f }
+                        onDragEnd = { offset = if (offset < -actionsPx * 0.42f) -actionsPx else 0f }
                     )
                 }
                 .clip(RoundedCornerShape(14.dp))

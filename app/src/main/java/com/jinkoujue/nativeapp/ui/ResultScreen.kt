@@ -54,7 +54,7 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "返回", tint = Color(0xFF222222)) }
-            Text("金口诀", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
+            Text("金口玉言", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
             Text("▣", fontSize = 22.sp, color = Color(0xFF333333), modifier = Modifier.clickable {
                 Toast.makeText(ctx, "截图保存功能待规划", Toast.LENGTH_SHORT).show()
             })
