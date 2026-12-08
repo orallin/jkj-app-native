@@ -1,7 +1,6 @@
 package com.jinkoujue.nativeapp.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -9,6 +8,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -29,20 +30,26 @@ fun QuangongDialog(vm: AppViewModel, onDismiss: () -> Unit, onPick: () -> Unit) 
             .width(352.dp)
     ) {
         // 整宫为 4×4 网格：宫位紧贴，中间 2×2 是一整块空白说明区（对齐 web .qg-note grid-column:2/4;grid-row:2/4）
+        // 分隔线规则：每条线只画一次（格子只画右+下，首行补上、首列补左），避免相邻两格各画一条导致叠成粗线/错位
         Column {
-            // 第1行：巳 午 未 申
+            // 第1行：巳 午 未 申（首行，全部补上边；首格巳补左边）
             Row(Modifier.fillMaxWidth()) {
-                listOf("巳", "午", "未", "申").forEach { z ->
-                    QgCellBox(vm, z, Modifier.weight(1f), onPick)
+                listOf("巳", "午", "未", "申").forEachIndexed { i, z ->
+                    QgCellBox(vm, z, Modifier.weight(1f), onPick, drawTop = true, drawLeft = (i == 0))
                 }
             }
             // 第2-3行：左列(辰/卯) + 中间说明(跨2列2行的整体，文字居中) + 右列(酉/戌)
             Row(Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
-                    QgCellBox(vm, "辰", Modifier.fillMaxWidth(), onPick)
-                    QgCellBox(vm, "卯", Modifier.fillMaxWidth(), onPick)
+                    // 辰为首列，补左边
+                    QgCellBox(vm, "辰", Modifier.fillMaxWidth(), onPick, drawLeft = true)
+                    QgCellBox(vm, "卯", Modifier.fillMaxWidth(), onPick, drawLeft = true)
                 }
-                Box(Modifier.weight(2f).height(192.dp), Alignment.Center) {
+                // 说明区：补右边+下边（对应 web .qg-note 的 border-right/bottom），不占线位、居中
+                Box(
+                    Modifier.weight(2f).height(192.dp).qgGridLines(drawRight = true, drawBottom = true),
+                    Alignment.Center
+                ) {
                     Text(
                         "点击对应\n【十二宫位】\n可以切换地分",
                         fontSize = 13.sp,
@@ -56,23 +63,50 @@ fun QuangongDialog(vm: AppViewModel, onDismiss: () -> Unit, onPick: () -> Unit) 
                     QgCellBox(vm, "戌", Modifier.fillMaxWidth(), onPick)
                 }
             }
-            // 第4行：寅 丑 子 亥
+            // 第4行：寅 丑 子 亥（首格寅补左边）
             Row(Modifier.fillMaxWidth()) {
-                listOf("寅", "丑", "子", "亥").forEach { z ->
-                    QgCellBox(vm, z, Modifier.weight(1f), onPick)
+                listOf("寅", "丑", "子", "亥").forEachIndexed { i, z ->
+                    QgCellBox(vm, z, Modifier.weight(1f), onPick, drawLeft = (i == 0))
                 }
             }
         }
     }
 }
 
+private val QgLineColor = Color(0xFFE5E5E8)
+
+/**
+ * 宫位网格分隔线：默认只画「下边 + 右边」，与 web 的 .qg-cell border-right/bottom 一致。
+ * 每条线只由一个格子绘制，相邻格不再各画一条，避免叠成 2dp 粗线或因权重舍入错位。
+ * drawTop/drawLeft 仅供首行/首列补出整宫外框；说明区用它补右+下两条线。
+ */
+private fun Modifier.qgGridLines(
+    drawTop: Boolean = false,
+    drawLeft: Boolean = false,
+    drawRight: Boolean = true,
+    drawBottom: Boolean = true
+) = this.drawBehind {
+    val w = 1.dp.toPx()
+    val hw = w / 2f
+    val h = size.height
+    val x = size.width
+    // 线画在格子内侧边缘（中心内移半个线宽），确保整条线落在本格内，不被相邻格背景盖住
+    if (drawTop) drawLine(QgLineColor, Offset(0f, hw), Offset(x, hw), w)
+    if (drawLeft) drawLine(QgLineColor, Offset(hw, 0f), Offset(hw, h), w)
+    if (drawRight) drawLine(QgLineColor, Offset(x - hw, 0f), Offset(x - hw, h), w)
+    if (drawBottom) drawLine(QgLineColor, Offset(0f, h - hw), Offset(x, h - hw), w)
+}
+
 @Composable
-private fun QgCellBox(vm: AppViewModel, z: String, modifier: Modifier, onPick: () -> Unit) {
+private fun QgCellBox(
+    vm: AppViewModel, z: String, modifier: Modifier, onPick: () -> Unit,
+    drawTop: Boolean = false, drawLeft: Boolean = false
+) {
     Box(
         modifier
             .height(96.dp)
             .background(if (z == vm.difeng.value) RedSoft else Color.White)
-            .border(1.dp, Color(0xFFE5E5E8))
+            .qgGridLines(drawTop = drawTop, drawLeft = drawLeft, drawRight = true, drawBottom = true)
             .clickable { vm.switchDifeng(z); onPick() }
     ) { QuangongCell(vm = vm, z = z) }
 }

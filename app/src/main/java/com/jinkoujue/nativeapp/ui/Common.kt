@@ -38,7 +38,7 @@ fun TopTabBar() {
             .padding(start = 20.dp, top = 14.dp, bottom = 10.dp, end = 20.dp)
     ) {
         Column {
-            Text("金口玉言", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = RedPrimary)
+            Text("哗哗金口诀", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = RedPrimary)
             Box(Modifier.width(38.dp).height(3.dp).clip(RoundedCornerShape(3.dp)).background(RedPrimary))
         }
     }
