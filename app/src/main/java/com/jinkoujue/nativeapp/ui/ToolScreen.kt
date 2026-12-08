@@ -127,12 +127,13 @@ private fun MiniField(label: String, modifier: Modifier, value: String = "", onC
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChoiceSheet(vm: AppViewModel, kind: String, onDismiss: () -> Unit) {
+    // 选择后立即关闭；换将的节气/中气切换不关闭，选支后才关闭。
     when (kind) {
         "difeng" -> BottomSheet(onDismiss) {
             SheetTitleRow("地分选择", vm.difeng.value)
-            ZhiGrid(vm.difeng.value, onSelect = { vm.difeng.value = it; vm.rerenderIfResult() })
-            Spacer(Modifier.height(16.dp))
-            WideOkButton(onClick = onDismiss)
+            ZhiGrid(vm.difeng.value, onSelect = {
+                vm.difeng.value = it; vm.rerenderIfResult(); onDismiss()
+            })
         }
         "jiang" -> BottomSheet(onDismiss) {
             SheetTitleRow("换将", vm.boundaryLabel(vm.boundary.value) + if (vm.yuejiang.value.isEmpty()) "" else "·${vm.yuejiang.value}")
@@ -140,35 +141,36 @@ private fun ChoiceSheet(vm: AppViewModel, kind: String, onDismiss: () -> Unit) {
                 ChoiceChip("节气", vm.boundary.value == "jie", { vm.boundary.value = "jie"; vm.rerenderIfResult() }, Modifier.weight(1f))
                 ChoiceChip("中气", vm.boundary.value == "zhongqi", { vm.boundary.value = "zhongqi"; vm.rerenderIfResult() }, Modifier.weight(1f))
             }
-            ZhiGrid(vm.yuejiang.value, onSelect = { vm.yuejiang.value = if (vm.yuejiang.value == it) "" else it; vm.rerenderIfResult() })
-            Spacer(Modifier.height(16.dp))
-            WideOkButton(onClick = onDismiss)
+            ZhiGrid(vm.yuejiang.value, onSelect = {
+                vm.yuejiang.value = if (vm.yuejiang.value == it) "" else it
+                vm.rerenderIfResult(); onDismiss()
+            })
         }
         "daynight" -> BottomSheet(onDismiss) {
             SheetTitleRow("昼夜", vm.daynightLabel(vm.daynight.value))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AppViewModel.DAYNIGHTS.forEach { (v, label) ->
-                    ChoiceChip(label, vm.daynight.value == v, { vm.daynight.value = v; vm.rerenderIfResult() }, Modifier.weight(1f))
+                    ChoiceChip(label, vm.daynight.value == v, {
+                        vm.daynight.value = v; vm.rerenderIfResult(); onDismiss()
+                    }, Modifier.weight(1f))
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            WideOkButton(onClick = onDismiss)
         }
         "benming" -> BottomSheet(onDismiss) {
             SheetTitleRow("本命", vm.benming.value.ifEmpty { "空" })
-            ZhiGrid(vm.benming.value, includeEmpty = true, onSelect = { vm.benming.value = it })
-            Spacer(Modifier.height(16.dp))
-            WideOkButton(onClick = onDismiss)
+            ZhiGrid(vm.benming.value, includeEmpty = true, onSelect = {
+                vm.benming.value = it; onDismiss()
+            })
         }
         "gender" -> BottomSheet(onDismiss) {
             SheetTitleRow("性别", vm.gender.value.ifEmpty { "空" })
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf("" to "空", "男" to "男", "女" to "女").forEach { (v, label) ->
-                    ChoiceChip(label, vm.gender.value == v, { vm.gender.value = v }, Modifier.weight(1f))
+                    ChoiceChip(label, vm.gender.value == v, {
+                        vm.gender.value = v; onDismiss()
+                    }, Modifier.weight(1f))
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            WideOkButton(onClick = onDismiss)
         }
     }
 }
@@ -177,11 +179,19 @@ private fun ChoiceSheet(vm: AppViewModel, kind: String, onDismiss: () -> Unit) {
 private fun NumberDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
     var input by remember { mutableStateOf("") }
     CenterDialog("数字地分", onDismiss) {
-        OutlinedTextField(
-            value = input, onValueChange = { input = it.filter { c -> c.isDigit() } },
-            placeholder = { Text("请输入数字", fontSize = 14.sp) },
-            modifier = Modifier.fillMaxWidth(), singleLine = true
-        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = input, onValueChange = { input = it.filter { c -> c.isDigit() } },
+                placeholder = { Text("请输入5位数字", fontSize = 14.sp) },
+                modifier = Modifier.weight(1f), singleLine = true
+            )
+            Button(
+                onClick = { input = (10000..99999).random().toString() },
+                modifier = Modifier.height(56.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = CardColor),
+                shape = RoundedCornerShape(10.dp)
+            ) { Text("🎲", fontSize = 20.sp) }
+        }
         Text("数字除 12 取余：子=1 丑=2 … 戌=11 亥=0", fontSize = 12.sp, color = Muted, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(22.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -3,14 +3,16 @@ package com.jinkoujue.nativeapp.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -58,21 +60,48 @@ private fun NavItem(label: String, selected: Boolean, onClick: () -> Unit, modif
 }
 
 // ---------- 通用底部抽屉（web: .sheet）-- 自绘实现，避免实验性 API 版本差异 ----------
+// 支持：点击遮罩关闭；按住顶部横条下拉收起（拖拽距离 > 64px 关闭）。
 @Composable
 fun BottomSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    var dragY by remember { mutableStateOf(0f) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .clickable { onDismiss() }, // 点击遮罩关闭
+            contentAlignment = Alignment.BottomCenter
+        ) {
             Column(
                 Modifier
                     .fillMaxWidth()
+                    .offset(y = dragY.dp)
+                    .clickable(interactionSource = null, indication = null, onClick = {}) // 吞掉内容区点击，避免误关
                     .background(CardColor, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
                     .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)
             ) {
+                // 顶部横条：扩大热区到 28dp，仅热区响应下拉手势，避免与滚轮滚动冲突。
                 Box(
-                    Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(3.dp))
-                        .background(Color(0xFFDDDDDD)).align(Alignment.CenterHorizontally)
-                )
-                Spacer(Modifier.height(14.dp))
+                    Modifier
+                        .fillMaxWidth()
+                        .height(28.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .pointerInput(Unit) {
+                            detectVerticalDragGestures(
+                                onVerticalDrag = { _, dy ->
+                                    if (dy > 0f) dragY = (dragY + dy).coerceAtLeast(0f)
+                                },
+                                onDragEnd = { if (dragY > 64f) onDismiss() else dragY = 0f },
+                                onDragCancel = { dragY = 0f }
+                            )
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        Modifier.width(40.dp).height(4.dp).clip(RoundedCornerShape(3.dp))
+                            .background(Color(0xFFDDDDDD))
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
                 content()
             }
         }

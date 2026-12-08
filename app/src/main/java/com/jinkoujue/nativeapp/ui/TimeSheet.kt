@@ -3,10 +3,9 @@ package com.jinkoujue.nativeapp.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -17,88 +16,57 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jinkoujue.nativeapp.theme.*
+import kotlin.math.roundToInt
 
-/** 时间选择弹窗：公历滚轮（年/月/日/时/分）+ 农历/干支占位提示。 */
+/** 时间选择弹窗：公历滚轮（年/月/日/时/分）。仅支持公历。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimeSheet(vm: AppViewModel, onDismiss: () -> Unit) {
-    var cal by remember { mutableStateOf("gregorian") } // gregorian / lunar / ganzhi
     val initial = parseTime(vm.time.value)
-    var year by remember { mutableIntStateOf(initial[0]) }
-    var month by remember { mutableIntStateOf(initial[1]) }
-    var day by remember { mutableIntStateOf(initial[2]) }
-    var hour by remember { mutableIntStateOf(initial[3]) }
-    var minute by remember { mutableIntStateOf(initial[4]) }
+    var year by remember { mutableStateOf(initial[0]) }
+    var month by remember { mutableStateOf(initial[1]) }
+    var day by remember { mutableStateOf(initial[2]) }
+    var hour by remember { mutableStateOf(initial[3]) }
+    var minute by remember { mutableStateOf(initial[4]) }
     var input by remember { mutableStateOf("") }
+    val thisYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
 
     BottomSheet(onDismiss = onDismiss) {
         SheetTitleRow("起课时间")
         Spacer(Modifier.height(12.dp))
 
-        // 公历 / 农历 / 干支 tabs
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-            listOf("gregorian" to "公历", "lunar" to "农历", "ganzhi" to "干支").forEachIndexed { idx, (key, label) ->
-                val on = cal == key
-                val shape = when (idx) {
-                    0 -> RoundedCornerShape(topStart = 9.dp, bottomStart = 9.dp)
-                    2 -> RoundedCornerShape(topEnd = 9.dp, bottomEnd = 9.dp)
-                    else -> RoundedCornerShape(0.dp)
-                }
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(36.dp)
-                        .clip(shape)
-                        .background(if (on) RedPrimary else CardColor)
-                        .clickable { cal = key },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(label, fontSize = 14.sp, color = if (on) Color.White else Color(0xFF555555))
-                }
-            }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it },
+                placeholder = { Text("如 199003270255", fontSize = 13.sp) },
+                modifier = Modifier.weight(1f).height(52.dp),
+                singleLine = true,
+                textStyle = LocalTextStyle.current.copy(fontSize = 14.sp)
+            )
+            Button(
+                onClick = {
+                    val s = input.filter { it.isDigit() }
+                    if (s.length >= 10) {
+                        year = s.substring(0, 4).toIntOrNull() ?: year
+                        month = s.substring(4, 6).toIntOrNull() ?: month
+                        day = s.substring(6, 8).toIntOrNull() ?: day
+                        hour = s.substring(8, 10).toIntOrNull() ?: hour
+                        if (s.length >= 12) minute = s.substring(10, 12).toIntOrNull() ?: minute
+                    }
+                },
+                modifier = Modifier.height(52.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = CardColor),
+                shape = RoundedCornerShape(10.dp)
+            ) { Text("查询", fontSize = 14.sp, color = RedPrimary) }
         }
-
-        if (cal == "gregorian") {
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { input = it },
-                    placeholder = { Text("如 199003270255", fontSize = 13.sp) },
-                    modifier = Modifier.weight(1f).height(52.dp),
-                    singleLine = true,
-                    textStyle = LocalTextStyle.current.copy(fontSize = 14.sp)
-                )
-                Button(
-                    onClick = {
-                        val s = input.filter { it.isDigit() }
-                        if (s.length >= 10) {
-                            year = s.substring(0, 4).toIntOrNull() ?: year
-                            month = s.substring(4, 6).toIntOrNull() ?: month
-                            day = s.substring(6, 8).toIntOrNull() ?: day
-                            hour = s.substring(8, 10).toIntOrNull() ?: hour
-                            if (s.length >= 12) minute = s.substring(10, 12).toIntOrNull() ?: minute
-                        }
-                    },
-                    modifier = Modifier.height(52.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = CardColor),
-                    shape = RoundedCornerShape(10.dp)
-                ) { Text("查询", fontSize = 14.sp, color = RedPrimary) }
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Wheel(year - 2..year + 2, year) { year = it; day = day.coerceAtMost(daysInMonth(year, month)) }
-                Wheel(1..12, month) { month = it; day = day.coerceAtMost(daysInMonth(year, month)) }
-                Wheel(1..daysInMonth(year, month), day) { day = it }
-                Wheel(0..23, hour) { hour = it }
-                Wheel(0..59, minute) { minute = it }
-            }
-            Spacer(Modifier.height(8.dp))
-            Text("农历与干支输入待规划，当前仅支持公历", fontSize = 12.sp, color = Muted, modifier = Modifier.fillMaxWidth())
-        } else {
-            Box(Modifier.fillMaxWidth().height(220.dp), contentAlignment = Alignment.Center) {
-                Text("农历与干支输入待规划，当前仅支持公历", fontSize = 15.sp, color = Color(0xFF888888))
-            }
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Wheel(1950..thisYear + 10, year) { year = it; day = day.coerceAtMost(daysInMonth(year, month)) }
+            Wheel(1..12, month) { month = it; day = day.coerceAtMost(daysInMonth(year, month)) }
+            Wheel(1..daysInMonth(year, month), day) { day = it }
+            Wheel(0..23, hour) { hour = it }
+            Wheel(0..59, minute) { minute = it }
         }
 
         Spacer(Modifier.height(14.dp))
@@ -118,16 +86,47 @@ fun TimeSheet(vm: AppViewModel, onDismiss: () -> Unit) {
     }
 }
 
+/**
+ * 单列滚轮：顶部/底部各留 66dp，行高 44dp，可视高 176dp。
+ * 滚动到第 i 项居中时 scrollState.value == i*44，故居中项 = round(value/44)。
+ * 1) 打开/外部改值时滚到选中项。
+ * 2) 手动滑动停止后自动把居中项作为选中值，无需再点一下。
+ */
 @Composable
 private fun RowScope.Wheel(range: IntRange, selected: Int, onPick: (Int) -> Unit) {
-    val state = rememberLazyListState(initialFirstVisibleItemIndex = (selected - range.first).coerceAtLeast(0))
-    LazyColumn(
-        state = state,
-        modifier = Modifier.weight(1f).height(176.dp),
+    val scroll = rememberScrollState()
+    val last = (range.count() - 1).coerceAtLeast(0)
+    val target = (selected - range.first).coerceIn(0, last)
+    val targetPx = target * 44
+    val first = remember { mutableStateOf(true) }
+
+    // 首次无动画定位到选中项；外部值变化（今日/查询/天数联动）时带动画滚回居中。
+    LaunchedEffect(targetPx) {
+        if (first.value) {
+            scroll.scrollTo(targetPx)
+            first.value = false
+        } else if (scroll.value != targetPx) {
+            scroll.animateScrollTo(targetPx)
+        }
+    }
+    // 滑动停止后自动选中居中项（初始化完成前不响应，避免误选首项）。
+    LaunchedEffect(scroll.isScrollInProgress, first.value) {
+        if (!first.value && !scroll.isScrollInProgress) {
+            val idx = (scroll.value / 44f).roundToInt().coerceIn(0, last)
+            val v = range.elementAt(idx)
+            if (v != selected) onPick(v)
+        }
+    }
+
+    Column(
+        Modifier
+            .weight(1f)
+            .height(176.dp)
+            .verticalScroll(scroll),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        item { Spacer(Modifier.height(66.dp)) }
-        items(range.toList()) { v ->
+        Spacer(Modifier.height(66.dp))
+        range.forEach { v ->
             val on = v == selected
             Box(
                 Modifier
@@ -144,7 +143,7 @@ private fun RowScope.Wheel(range: IntRange, selected: Int, onPick: (Int) -> Unit
                 )
             }
         }
-        item { Spacer(Modifier.height(66.dp)) }
+        Spacer(Modifier.height(66.dp))
     }
 }
 
