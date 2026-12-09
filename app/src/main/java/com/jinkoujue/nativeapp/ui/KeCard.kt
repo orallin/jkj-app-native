@@ -72,10 +72,10 @@ fun KeCard(result: Map<String, Any>, onGanjue: (String, String, Boolean) -> Unit
         }, fontSize = 13.sp)
         Spacer(Modifier.height(10.dp))
 
-        // 人元
+        // 人元（天干，显示在地支列）——点它弹天干所主，与 web 一致
         KeLine("人元：", "", f["人元"] as String, "", yySym(GAN_YY[(f["人元"] as String)[0]] ?: ""),
             (w["人元"] as Map<String, Any>)["五行"] as String, (w["人元"] as Map<String, Any>)["旺衰"] as String,
-            yw == "人元", mark(f["人元"] as String), null, onGanjue)
+            yw == "人元", mark(f["人元"] as String), null, onGanjue, zhiAsGan = true)
         // 贵神（整行可点，弹贵神歌诀）
         val guiName = if (shen["支"] == "丑") "贵人" else (shen["全名"] as String)
         val guiText = Jinkoujue.GUI_GEJUE[shen["简称"] as String] ?: "（暂无该贵神歌诀）"
@@ -145,7 +145,8 @@ private fun FlowChips(items: List<String>, onGanjue: (String, String, Boolean) -
 @Composable
 private fun KeLine(
     label: String, gan: String, zhi: String, name: String, yin: String, wx: String, wang: String,
-    isYong: Boolean, kongMark: String, onRowClick: (() -> Unit)?, onGanjue: (String, String, Boolean) -> Unit
+    isYong: Boolean, kongMark: String, onRowClick: (() -> Unit)?, onGanjue: (String, String, Boolean) -> Unit,
+    zhiAsGan: Boolean = false
 ) {
     // 点击分区（严格分离，避免点地支/神名误弹天干窗）：
     // - 天干列：仅天干字可点，弹天干所主（GAN_INFO）
@@ -177,11 +178,20 @@ private fun KeLine(
                         } else Modifier))
             }
         }
-        // 列 3：地支 20（c-zhi padding-left 5）——点地支弹神将名字＋歌诀
+        // 列 3：地支 20（c-zhi padding-left 5）
+        // 人元行：人元是天干（落在此列），点它弹天干所主（zhiAsGan）；
+        // 贵神/将神行：点地支弹神将名字＋歌诀（onRowClick）；地分行不可点。
+        val zhiClick: (() -> Unit)? = when {
+            zhiAsGan && GanjueText.GAN_INFO[zhi] != null -> {
+                { GanjueText.GAN_INFO[zhi]?.let { onGanjue(zhi, it, false) } }
+            }
+            onRowClick != null -> onRowClick
+            else -> null
+        }
         Box(
             Modifier
                 .width(COL_W[2].dp)
-                .then(if (onRowClick != null) Modifier.clickable { onRowClick() } else Modifier),
+                .then(if (zhiClick != null) Modifier.clickable { zhiClick() } else Modifier),
             contentAlignment = Alignment.Center
         ) {
             if (zhi.isNotEmpty()) WxText(zhi, 14, true)
