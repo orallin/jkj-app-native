@@ -213,9 +213,10 @@ private fun SwipeArchiveItem(
 ) {
     var offset by remember { mutableFloatStateOf(0f) }
     val animated by animateFloatAsState(targetValue = offset)
-    val actionsWidth = 116.dp   // 两个 48dp 圆角方块 + 10dp 间距 + 10dp 右留白；与 web 的 -116px 对齐
-    // 关键：拖拽 offset 是像素，滑出阈值必须按像素算，否则高密度屏上 152dp 换算后
-    // 卡片只滑出一小截，露出半个删除按钮。混合版 152px 是逻辑像素，两版对齐需转 px。
+    // 128dp = 12dp 左侧留白(卡片与编辑方块之间的缝隙) + 48 + 10 + 48 + 10 右留白；与 web 的 -128px 对齐
+    val actionsWidth = 128.dp
+    // 关键：拖拽 offset 是像素，滑出阈值必须按像素算，否则高密度屏上换算后
+    // 卡片只滑出一小截，露出半个删除按钮。混合版是逻辑像素，两版对齐需转 px。
     val density = LocalDensity.current
     val actionsPx = with(density) { actionsWidth.toPx() }
     Box(
@@ -226,9 +227,10 @@ private fun SwipeArchiveItem(
             .background(Color(0xFFF0F0F0))
     ) {
         // 底层编辑/删除按钮：图标各包一个带色圆角小方块，按钮区本身透明不铺底色。
-        // 与 web 对齐：48dp 方块 + 13dp 圆角 + 10dp 间距 + 10dp 右留白 = 116dp。
+        // 与 web 对齐：12dp 左缝 + 48dp 方块 + 13dp 圆角 + 10dp 间距 + 48dp 方块 + 10dp 右留白 = 128dp。
         Row(
-            Modifier.align(Alignment.CenterEnd).width(actionsWidth).padding(end = 10.dp),
+            Modifier.align(Alignment.CenterEnd).width(actionsWidth)
+                .padding(start = 12.dp, end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {

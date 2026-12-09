@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -23,10 +25,14 @@ class MainActivity : ComponentActivity() {
                     // 内容区用 weight(1f) 占剩余高度，把底部导航留在屏幕底部。
                     // 不能再让 ToolScreen 的 fillMaxSize() 吃满整个 Column，否则导航被挤出屏幕。
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        when (screen) {
-                            "tool" -> ToolScreen(vm, onCalculated = { screen = "result" })
-                            "result" -> ResultScreen(vm, onBack = { screen = vm.resultFrom.value })
-                            "archive" -> ArchiveScreen(vm, onOpen = { _: Archive -> vm.resultFrom.value = "archive"; screen = "result" })
+                        // 页面切换渐隐过渡：解决课式页→起课页硬切的生硬感。
+                        // Crossfade 只淡入淡出、不位移，避免与底部导航显隐冲突。
+                        Crossfade(targetState = screen, animationSpec = tween(durationMillis = 220)) { dest ->
+                            when (dest) {
+                                "tool" -> ToolScreen(vm, onCalculated = { screen = "result" })
+                                "result" -> ResultScreen(vm, onBack = { screen = vm.resultFrom.value })
+                                "archive" -> ArchiveScreen(vm, onOpen = { _: Archive -> vm.resultFrom.value = "archive"; screen = "result" })
+                            }
                         }
                     }
                     // web 版：结果页隐藏底部导航，起课/档案页显示
