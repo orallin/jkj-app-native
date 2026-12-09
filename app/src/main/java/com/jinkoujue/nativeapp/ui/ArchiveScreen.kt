@@ -225,13 +225,18 @@ private fun SwipeArchiveItem(
             .clip(RoundedCornerShape(14.dp))
             .background(Color(0xFFF0F0F0))
     ) {
-        // 底层编辑/删除按钮：改图标，背景铺满整条栏高
-        Row(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(actionsWidth)) {
-            Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF8A8A8F)).clickable { onEdit() }, Alignment.Center) {
-                Icon(Icons.Filled.Edit, contentDescription = "编辑", tint = Color.White, modifier = Modifier.size(24.dp))
-            }
-            Box(Modifier.weight(1f).fillMaxHeight().background(RedPrimary).clickable { onDelete() }, Alignment.Center) {
-                Icon(Icons.Filled.Delete, contentDescription = "删除", tint = Color.White, modifier = Modifier.size(24.dp))
+        // 底层编辑/删除按钮：背景铺满整条栏高。
+        // 关键：外层 Box 未设固定高度(wrap content)，子项直接 fillMaxHeight 时 maxHeight=Inf，
+        // 会退化为按内容(图标)高度测量，背景只剩中间一小条。用 matchParentSize 让按钮区
+        // 拿到父 Box 被前景卡片撑开后的真实高度，再 fillMaxHeight 才能真正铺满栏高。
+        Box(Modifier.matchParentSize()) {
+            Row(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(actionsWidth)) {
+                Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF8A8A8F)).clickable { onEdit() }, Alignment.Center) {
+                    Icon(Icons.Filled.Edit, contentDescription = "编辑", tint = Color.White, modifier = Modifier.size(24.dp))
+                }
+                Box(Modifier.weight(1f).fillMaxHeight().background(RedPrimary).clickable { onDelete() }, Alignment.Center) {
+                    Icon(Icons.Filled.Delete, contentDescription = "删除", tint = Color.White, modifier = Modifier.size(24.dp))
+                }
             }
         }
         // 前景卡片
