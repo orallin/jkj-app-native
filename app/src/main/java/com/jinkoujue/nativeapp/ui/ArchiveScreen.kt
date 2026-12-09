@@ -213,7 +213,7 @@ private fun SwipeArchiveItem(
 ) {
     var offset by remember { mutableFloatStateOf(0f) }
     val animated by animateFloatAsState(targetValue = offset)
-    val actionsWidth = 152.dp
+    val actionsWidth = 116.dp   // 两个 48dp 圆角方块 + 10dp 间距 + 10dp 右留白；与 web 的 -116px 对齐
     // 关键：拖拽 offset 是像素，滑出阈值必须按像素算，否则高密度屏上 152dp 换算后
     // 卡片只滑出一小截，露出半个删除按钮。混合版 152px 是逻辑像素，两版对齐需转 px。
     val density = LocalDensity.current
@@ -225,18 +225,26 @@ private fun SwipeArchiveItem(
             .clip(RoundedCornerShape(14.dp))
             .background(Color(0xFFF0F0F0))
     ) {
-        // 底层编辑/删除按钮：背景铺满整条栏高。
-        // 关键：外层 Box 未设固定高度(wrap content)，子项直接 fillMaxHeight 时 maxHeight=Inf，
-        // 会退化为按内容(图标)高度测量，背景只剩中间一小条。用 matchParentSize 让按钮区
-        // 拿到父 Box 被前景卡片撑开后的真实高度，再 fillMaxHeight 才能真正铺满栏高。
-        Box(Modifier.matchParentSize()) {
-            Row(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(actionsWidth)) {
-                Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF8A8A8F)).clickable { onEdit() }, Alignment.Center) {
-                    Icon(Icons.Filled.Edit, contentDescription = "编辑", tint = Color.White, modifier = Modifier.size(24.dp))
-                }
-                Box(Modifier.weight(1f).fillMaxHeight().background(RedPrimary).clickable { onDelete() }, Alignment.Center) {
-                    Icon(Icons.Filled.Delete, contentDescription = "删除", tint = Color.White, modifier = Modifier.size(24.dp))
-                }
+        // 底层编辑/删除按钮：图标各包一个带色圆角小方块，按钮区本身透明不铺底色。
+        // 与 web 对齐：48dp 方块 + 13dp 圆角 + 10dp 间距 + 10dp 右留白 = 116dp。
+        Row(
+            Modifier.align(Alignment.CenterEnd).width(actionsWidth).padding(end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                Modifier.size(48.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFF8A8A8F))
+                    .clickable { onEdit() },
+                Alignment.Center
+            ) {
+                Icon(Icons.Filled.Edit, contentDescription = "编辑", tint = Color.White, modifier = Modifier.size(24.dp))
+            }
+            Box(
+                Modifier.size(48.dp).clip(RoundedCornerShape(13.dp)).background(RedPrimary)
+                    .clickable { onDelete() },
+                Alignment.Center
+            ) {
+                Icon(Icons.Filled.Delete, contentDescription = "删除", tint = Color.White, modifier = Modifier.size(24.dp))
             }
         }
         // 前景卡片

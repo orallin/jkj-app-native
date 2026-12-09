@@ -280,25 +280,25 @@ fun GroupBar(groups: List<Pair<String, String>>, selectedId: String, onSelect: (
                 Box(
                     Modifier
                         .padding(end = 10.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(14.dp))
                         .background(if (on) RedPrimary else CardColor)
-                        .border(1.dp, if (on) RedPrimary else Color(0xFFD8D8DC), RoundedCornerShape(20.dp))
+                        .border(1.dp, if (on) RedPrimary else Color(0xFFD8D8DC), RoundedCornerShape(14.dp))
                         .clickable { onSelect(id) }
-                        .padding(horizontal = 18.dp, vertical = 8.dp)
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
                 ) {
-                    Text(name, fontSize = 14.sp, color = if (on) Color.White else Color(0xFF555555))
+                    Text(name, fontSize = 13.sp, color = if (on) Color.White else Color(0xFF555555))
                 }
             }
         }
         Box(
             Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .size(30.dp)
+                .clip(RoundedCornerShape(15.dp))
                 .background(CardColor)
-                .border(1.dp, Color(0xFFD8D8DC), RoundedCornerShape(18.dp))
+                .border(1.dp, Color(0xFFD8D8DC), RoundedCornerShape(15.dp))
                 .clickable { onAdd() },
             contentAlignment = Alignment.Center
-        ) { Text("＋", fontSize = 22.sp, color = Color(0xFF888888)) }
+        ) { Text("＋", fontSize = 19.sp, color = Color(0xFF888888)) }
     }
 }
 
