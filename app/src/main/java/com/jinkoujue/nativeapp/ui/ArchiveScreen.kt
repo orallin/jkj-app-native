@@ -7,11 +7,16 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,7 +35,7 @@ import com.jinkoujue.nativeapp.data.Archive
 import com.jinkoujue.nativeapp.data.ArchiveTransfer
 import com.jinkoujue.nativeapp.theme.*
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
     val ctx = LocalContext.current
@@ -40,6 +45,9 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
     var deleteTarget by remember { mutableStateOf<Archive?>(null) }
     var editText by remember { mutableStateOf("") }
     var showTransfer by remember { mutableStateOf(false) }
+    var showAddGroup by remember { mutableStateOf(false) }          // 档案页新增分组弹窗
+    var addGroupName by remember { mutableStateOf("") }
+    var moveTarget by remember { mutableStateOf<Archive?>(null) }   // 单个档案移到分组
 
     LaunchedEffect(refreshTick) { archives = vm.db.all() }
 
@@ -71,9 +79,11 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
             Text("共 ${shown.size} 条", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
             Text("导入/导出 ▾", fontSize = 13.sp, color = RedPrimary, modifier = Modifier.clickable { showTransfer = true })
         }
-        // 分组横条
+        // 分组横条（加号：新增分组，与起课页一致）
         Column(Modifier.padding(horizontal = 16.dp)) {
-            GroupBar(vm.groups.value, vm.archiveGroup.value, onSelect = { vm.archiveGroup.value = it }) { }
+            GroupBar(vm.groups.value, vm.archiveGroup.value,
+                onSelect = { vm.archiveGroup.value = it },
+                onAdd = { addGroupName = ""; showAddGroup = true })
         }
 
         val shown = archives.filter { vm.archiveGroup.value == "g_all" || it.gid == vm.archiveGroup.value }
@@ -88,7 +98,8 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
                         archive = a,
                         onOpen = { vm.loadArchive(a); onOpen(a) },
                         onEdit = { editTarget = a; editText = a.question },
-                        onDelete = { deleteTarget = a }
+                        onDelete = { deleteTarget = a },
+                        onMove = { moveTarget = a }
                     )
                 }
             }
@@ -144,11 +155,61 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
             }
         }
     }
+    // 新增分组弹窗（与起课页一致：最多4字、不可重名）
+    if (showAddGroup) {
+        IosDialog(title = "添加分组(最多4个字)", onDismiss = { showAddGroup = false }) {
+            OutlinedTextField(
+                value = addGroupName, onValueChange = { addGroupName = it },
+                modifier = Modifier.fillMaxWidth(), singleLine = true, maxLines = 1
+            )
+            Spacer(Modifier.height(20.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IosButton("取消", RedPrimary, false, Modifier.weight(1f)) { showAddGroup = false }
+                IosButton("确定", RedPrimary, true, Modifier.weight(1f)) {
+                    val name = vm.addGroup(addGroupName)
+                    if (name == null) {
+                        Toast.makeText(ctx, "名称为空、超过4字或已存在", Toast.LENGTH_SHORT).show()
+                    } else {
+                        vm.archiveGroup.value = vm.groups.value.last().first // 切到新分组
+                        showAddGroup = false
+                        Toast.makeText(ctx, "已添加分组：$name", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+    }
+    // 单个档案移到分组弹窗
+    moveTarget?.let { target ->
+        CenterDialog("移到分组", onDismiss = { moveTarget = null }) {
+            FlowRow {
+                vm.groups.value.forEach { (id, name) ->
+                    val on = target.gid == id
+                    Box(
+                        Modifier
+                            .padding(end = 10.dp, bottom = 10.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(if (on) RedPrimary else CardColor)
+                            .border(1.dp, if (on) RedPrimary else Color(0xFFD8D8DC), RoundedCornerShape(18.dp))
+                            .clickable {
+                                vm.db.update(target.copy(gid = id, gname = name))
+                                moveTarget = null
+                                refreshTick++
+                                Toast.makeText(ctx, "已移到分组「$name」", Toast.LENGTH_SHORT).show()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 9.dp)
+                    ) {
+                        Text(name + if (on) " ✓" else "", fontSize = 14.sp,
+                            color = if (on) Color.White else Color(0xFF555555))
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
 private fun SwipeArchiveItem(
-    archive: Archive, onOpen: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit
+    archive: Archive, onOpen: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit, onMove: () -> Unit
 ) {
     var offset by remember { mutableFloatStateOf(0f) }
     val animated by animateFloatAsState(targetValue = offset)
@@ -164,13 +225,13 @@ private fun SwipeArchiveItem(
             .clip(RoundedCornerShape(14.dp))
             .background(Color(0xFFF0F0F0))
     ) {
-        // 底层编辑/删除按钮
+        // 底层编辑/删除按钮：改图标，背景铺满整条栏高
         Row(Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(actionsWidth)) {
             Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF8A8A8F)).clickable { onEdit() }, Alignment.Center) {
-                Text("编辑", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Icon(Icons.Filled.Edit, contentDescription = "编辑", tint = Color.White, modifier = Modifier.size(24.dp))
             }
             Box(Modifier.weight(1f).fillMaxHeight().background(RedPrimary).clickable { onDelete() }, Alignment.Center) {
-                Text("删除", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Icon(Icons.Filled.Delete, contentDescription = "删除", tint = Color.White, modifier = Modifier.size(24.dp))
             }
         }
         // 前景卡片
@@ -196,8 +257,18 @@ private fun SwipeArchiveItem(
                 Text(archive.question.ifEmpty { "（未填写占问）" }, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                     color = Ink, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(8.dp))
-                Text(archive.gname, fontSize = 12.sp, color = RedPrimary,
-                    modifier = Modifier.background(RedSoft, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 2.dp))
+                // 分组标签：点击切换分组（带 ▾）。底层卡片有拖拽手势，这里加 clickable 须掐断点击冒泡由 Compose 的 clickable 消费。
+                Row(
+                    Modifier
+                        .background(RedSoft, RoundedCornerShape(10.dp))
+                        .clickable { onMove() }
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(archive.gname, fontSize = 12.sp, color = RedPrimary)
+                    Spacer(Modifier.width(2.dp))
+                    Text("▾", fontSize = 10.sp, color = RedPrimary)
+                }
             }
             Spacer(Modifier.height(6.dp))
             Text("${archive.time} · 地分${archive.difeng} · ${archive.boundary}" + if (archive.yuejiang.isEmpty()) "" else "·${archive.yuejiang}",
