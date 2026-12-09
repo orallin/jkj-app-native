@@ -21,10 +21,6 @@ jobs:
       - name: 赋予 gradlew 执行权限
         run: chmod +x gradlew
 
-      # 缓存 Gradle 发行版与依赖，规避 Maven Central 偶发 429 限流
-      - name: 缓存 Gradle 依赖
-        uses: gradle/actions/setup-gradle@v3
-
       - name: 运行内核一致性单元测试
         run: ./gradlew testDebugUnitTest --no-daemon --stacktrace
 
