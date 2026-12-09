@@ -7,9 +7,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jinkoujue.nativeapp.core.Jinkoujue
@@ -53,8 +58,18 @@ fun KeCard(result: Map<String, Any>, onGanjue: (String, String, Boolean) -> Unit
             WxText("${p["年"]}年 ${p["月"]}月 ${p["日"]}日 ${p["时"]}时", 15, true)
         }
         Spacer(Modifier.height(4.dp))
-        Text("空亡:${(result["旬空"] as List<*>).joinToString("、")} / 四大空亡:$bigShort / 月将:$yj / 课内:${nw}旺",
-            fontSize = 13.sp, color = KongColor)
+        // 标签（空亡:/四大空亡:/月将:/课内:）深灰，值保持红色，与 web .ke-kong-row 一致
+        val kongValues = (result["旬空"] as List<*>).joinToString("、")
+        Text(buildAnnotatedString {
+            withStyle(SpanStyle(color = Ink)) { append("空亡:") }
+            withStyle(SpanStyle(color = KongColor)) { append(kongValues) }
+            withStyle(SpanStyle(color = Ink)) { append(" / 四大空亡:") }
+            withStyle(SpanStyle(color = KongColor)) { append(bigShort) }
+            withStyle(SpanStyle(color = Ink)) { append(" / 月将:") }
+            withStyle(SpanStyle(color = KongColor)) { append(yj) }
+            withStyle(SpanStyle(color = Ink)) { append(" / 课内:") }
+            withStyle(SpanStyle(color = KongColor)) { append("${nw}旺") }
+        }, fontSize = 13.sp)
         Spacer(Modifier.height(10.dp))
 
         // 人元
@@ -132,32 +147,51 @@ private fun KeLine(
     label: String, gan: String, zhi: String, name: String, yin: String, wx: String, wang: String,
     isYong: Boolean, kongMark: String, onRowClick: (() -> Unit)?, onGanjue: (String, String, Boolean) -> Unit
 ) {
+    // 点击分区（严格分离，避免点地支/神名误弹天干窗）：
+    // - 天干列：仅天干字可点，弹天干所主（GAN_INFO）
+    // - 地支列与神名列：点击弹对应的贵神/将神「名字＋歌诀」（onRowClick）
+    // 不在整行 Row 上挂 clickable，否则点击区域互相覆盖、天干 Text 溢出时会吃掉地支点击。
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 22.dp)
-            .then(if (onRowClick != null) Modifier.clickable { onRowClick() } else Modifier),
+            .heightIn(min = 22.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // 列 1：标签 44
         Text(label, fontSize = 14.sp, modifier = Modifier.width(COL_W[0].dp))
-        // 列 2：天干 16（可点击弹所主）
-        Box(Modifier.width(COL_W[1].dp), contentAlignment = Alignment.Center) {
+        // 列 2：天干 16（仅天干字可点，clip 限制点击区不外溢到地支）
+        Box(
+            Modifier
+                .width(COL_W[1].dp)
+                .clip(RectangleShape),
+            contentAlignment = Alignment.Center
+        ) {
             if (gan.isNotEmpty()) {
                 val canGan = GanjueText.GAN_INFO[gan] != null
                 Text(gan, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                     color = if (canGan) wxColor(Jinkoujue.GAN_WX[gan[0]] ?: "") else Ink,
-                    modifier = Modifier.clickable(enabled = canGan) {
-                        GanjueText.GAN_INFO[gan]?.let { onGanjue(gan, it, false) }
-                    })
+                    modifier = Modifier
+                        .width(COL_W[1].dp)
+                        .then(if (canGan) Modifier.clickable {
+                            GanjueText.GAN_INFO[gan]?.let { onGanjue(gan, it, false) }
+                        } else Modifier))
             }
         }
-        // 列 3：地支 20（c-zhi padding-left 5）
-        Box(Modifier.width(COL_W[2].dp), contentAlignment = Alignment.Center) {
+        // 列 3：地支 20（c-zhi padding-left 5）——点地支弹神将名字＋歌诀
+        Box(
+            Modifier
+                .width(COL_W[2].dp)
+                .then(if (onRowClick != null) Modifier.clickable { onRowClick() } else Modifier),
+            contentAlignment = Alignment.Center
+        ) {
             if (zhi.isNotEmpty()) WxText(zhi, 14, true)
         }
-        // 列 4：神名 34
-        Text(name, fontSize = 12.sp, modifier = Modifier.width(COL_W[3].dp), maxLines = 1)
+        // 列 4：神名 34——点神名弹神将名字＋歌诀
+        Text(name, fontSize = 12.sp,
+            modifier = Modifier
+                .width(COL_W[3].dp)
+                .then(if (onRowClick != null) Modifier.clickable { onRowClick() } else Modifier),
+            maxLines = 1)
         // 列 5：用 16
         Box(Modifier.width(COL_W[4].dp), contentAlignment = Alignment.Center) {
             if (isYong) Text("用", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = RedPrimary)

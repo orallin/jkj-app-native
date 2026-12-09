@@ -54,7 +54,7 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "返回", tint = Color(0xFF222222)) }
-            Text("哗哗金口诀", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
+            Text("花花金口诀", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
             Text("▣", fontSize = 22.sp, color = Color(0xFF333333), modifier = Modifier.clickable {
                 Toast.makeText(ctx, "截图保存功能待规划", Toast.LENGTH_SHORT).show()
             })
@@ -212,7 +212,9 @@ private fun GejueDialog(title: String, text: String, center: Boolean, onDismiss:
             .background(CardColor, RoundedCornerShape(16.dp))
             .padding(horizontal = 20.dp, vertical = 20.dp)
     ) {
-        Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = RedPrimary,
+        // 标题为单个天干字时按五行着色（点丙→火红、点辛→金黄），其余（神将名/动象名）保持红色
+        val titleColor = if (title.length == 1) (Jinkoujue.GAN_WX[title[0]]?.let { wxColor(it) } ?: RedPrimary) else RedPrimary
+        Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = titleColor,
             modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
         val t = if (center) text else text
