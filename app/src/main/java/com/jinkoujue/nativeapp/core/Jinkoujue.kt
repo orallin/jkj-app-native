@@ -383,13 +383,12 @@ object Jinkoujue {
         add("飞廉(月)", hit(FEI_LIAN[my.toString()]))
         add("灾煞(日支)", hit(ZAI_SHA[sanDy]))
         JIE_MING[pillars["日"]!![0].toString()]!!.forEach { add("截命灾煞(日干)", hit(it)) }
-        add("桃花(日支)", hit(TAO_HUA[sanDy]))
-        add("华盖(日支)", hit(HUA_GAI[sanDy]))
-        add("将星(日支)", hit(JIANG_XING[sanDy]))
-        add("破碎(日支)", hit(PO_SUI[dy.toString()]))
-        add("天赦(季)", hit(TIAN_SHE[my.toString()]!![1].toString()))
+        // 天赦：完整干支起法（春戊寅/夏甲午/秋戊申/冬甲子），干、支须同时见于课内六字
+        val she = TIAN_SHE[my.toString()]!!
+        if (hit(she[0].toString()).isNotEmpty() && hit(she[1].toString()).isNotEmpty()) {
+            add("天赦(季)", hit(she[0].toString()) + hit(she[1].toString()))
+        }
         add("丧车(季)", hit(SANG_CHE[my.toString()]))
-        TIAN_YI_GUI[pillars["日"]!![0].toString()]!!.forEach { add("天乙贵人(日干)", hit(it)) }
         val ganMarks = listOf(positions["人元"], positions["神干"], positions["将干"])
         if (ganMarks.contains("甲")) add("六甲(干)", hit("甲"))
         if (ganMarks.contains("丁")) add("六丁(干)", hit("丁"))
@@ -399,7 +398,7 @@ object Jinkoujue {
     fun classifyShensha(tokens: Map<String, List<String>>): Map<String, List<String>> {
         val posToWei = mapOf("人元" to "人煞", "神干" to "贵煞", "神支" to "贵煞", "将干" to "将煞", "将支" to "将煞", "地分" to "地煞")
         val out = linkedMapOf("人煞" to mutableListOf<String>(), "贵煞" to mutableListOf(), "将煞" to mutableListOf(), "地煞" to mutableListOf())
-        val order = listOf("天赦","天德","月德","天德合","月德合","天医","地医","生气","天乙贵人","六甲","驿马","天马","天喜","将星","华盖","桃花","四丘","地煞","丧门","吊客","病符","死气","飞廉","劫煞","灾煞","五鬼","天罗","地网","地医","破碎","截命灾煞","丧车","六丁")
+        val order = listOf("天赦","天德","月德","天德合","月德合","天医","地医","生气","六甲","驿马","天马","天喜","桃花","四丘","地煞","丧门","吊客","病符","死气","飞廉","劫煞","灾煞","五鬼","天罗","地网","地医","截命灾煞","丧车","六丁")
         tokens.forEach { (name, ps) ->
             val short = name.split("(")[0]
             ps.forEach { p ->
