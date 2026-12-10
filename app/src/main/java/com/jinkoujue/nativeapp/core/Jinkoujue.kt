@@ -158,6 +158,13 @@ object Jinkoujue {
         "乙" to listOf("子", "申"), "己" to listOf("子", "申"), "丙" to listOf("亥", "酉"),
         "丁" to listOf("亥", "酉"), "壬" to listOf("卯", "巳"), "癸" to listOf("卯", "巳"), "辛" to listOf("午", "寅")
     )
+    // 禄倒（太岁年干）：甲卯乙辰丙戊午、丁己未庚酉辛戌、壬子癸丑
+    val LU_DAO = mapOf(
+        "甲" to "卯", "乙" to "辰", "丙" to "午", "戊" to "午", "丁" to "未",
+        "己" to "未", "庚" to "酉", "辛" to "戌", "壬" to "子", "癸" to "丑"
+    )
+    // 马倒（太岁年支三合）：寅午戌酉、申子辰卯、巳酉丑子、亥卯未午
+    val MA_DAO = mapOf("寅午戌" to "酉", "申子辰" to "卯", "巳酉丑" to "子", "亥卯未" to "午")
     val TIAN_YI = ZHI.map { m -> m.toString() to ZHI[(ZHI.indexOf(m) + 8) % 12].toString() }.toMap()
 
     val JIE_LONGS = listOf(315, 345, 15, 45, 75, 105, 135, 165, 195, 225, 255, 285)
@@ -359,6 +366,7 @@ object Jinkoujue {
         val hit = { mark: String? -> if (mark == null) emptyList() else positions.filter { it.value == mark }.keys.toList() }
         val sanDy = SANHE[dy.toString()]
         val sanMy = SANHE[my.toString()]
+        val sanNy = SANHE[ny.toString()]
         add("驿马(日支)", hit(YIMA[sanDy]))
         add("劫煞(日支)", hit(JIE_SHA[sanDy]))
         add("天马(月)", hit(TIAN_MA[my.toString()]))
@@ -389,6 +397,9 @@ object Jinkoujue {
             add("天赦(季)", hit(she[0].toString()) + hit(she[1].toString()))
         }
         add("丧车(季)", hit(SANG_CHE[my.toString()]))
+        // 禄倒/马倒：以太岁年干、年支起，落课内六字
+        add("禄倒(年干)", hit(LU_DAO[pillars["年"]!![0].toString()]))
+        add("马倒(年支)", hit(MA_DAO[sanNy]))
         val ganMarks = listOf(positions["人元"], positions["神干"], positions["将干"])
         if (ganMarks.contains("甲")) add("六甲(干)", hit("甲"))
         if (ganMarks.contains("丁")) add("六丁(干)", hit("丁"))
@@ -398,7 +409,7 @@ object Jinkoujue {
     fun classifyShensha(tokens: Map<String, List<String>>): Map<String, List<String>> {
         val posToWei = mapOf("人元" to "人煞", "神干" to "贵煞", "神支" to "贵煞", "将干" to "将煞", "将支" to "将煞", "地分" to "地煞")
         val out = linkedMapOf("人煞" to mutableListOf<String>(), "贵煞" to mutableListOf(), "将煞" to mutableListOf(), "地煞" to mutableListOf())
-        val order = listOf("天赦","天德","月德","天德合","月德合","天医","地医","生气","六甲","驿马","天马","天喜","桃花","四丘","地煞","丧门","吊客","病符","死气","飞廉","劫煞","灾煞","五鬼","天罗","地网","地医","截命灾煞","丧车","六丁")
+        val order = listOf("天赦","天德","月德","天德合","月德合","天医","地医","生气","六甲","驿马","天马","天喜","桃花","禄倒","马倒","四丘","地煞","丧门","吊客","病符","死气","飞廉","劫煞","灾煞","五鬼","天罗","地网","地医","截命灾煞","丧车","六丁")
         tokens.forEach { (name, ps) ->
             val short = name.split("(")[0]
             ps.forEach { p ->
