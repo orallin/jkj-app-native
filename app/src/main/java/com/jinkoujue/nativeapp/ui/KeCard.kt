@@ -46,6 +46,16 @@ fun KeCard(result: Map<String, Any>, onGanjue: (String, String, Boolean) -> Unit
     val jiang = f["将神"] as Map<String, Any>
     val yj = (result["月将"] as Map<String, Any>)["支"] as String
     val nw = (w["人元"] as Map<String, Any>)["课内旺行"] as String
+    // 四位生克主事：按课内五行算命中关系，点四位标签弹窗
+    val wxOf = mapOf(
+        "人元" to (w["人元"] as Map<String, Any>)["五行"] as String,
+        "贵神" to (w["贵神"] as Map<String, Any>)["五行"] as String,
+        "将神" to (w["将神"] as Map<String, Any>)["五行"] as String,
+        "地分" to (w["地分"] as Map<String, Any>)["五行"] as String
+    )
+    val onWei: (String) -> Unit = { wei ->
+        onGanjue(GanjueText.WEI_TITLE[wei] ?: "${wei}生克主事", weiShengkeText(wei, wxOf), false)
+    }
 
     fun mark(text: String): String {
         val parts = mutableListOf<String>()
@@ -77,25 +87,27 @@ fun KeCard(result: Map<String, Any>, onGanjue: (String, String, Boolean) -> Unit
         // 人元（天干，显示在地支列）——点它弹天干所主，与 web 一致
         KeLine("人元：", "", f["人元"] as String, "", yySym(GAN_YY[(f["人元"] as String)[0]] ?: ""),
             (w["人元"] as Map<String, Any>)["五行"] as String, (w["人元"] as Map<String, Any>)["旺衰"] as String,
-            yw == "人元", mark(f["人元"] as String), null, onGanjue, zhiAsGan = true)
+            yw == "人元", mark(f["人元"] as String), null, onGanjue, zhiAsGan = true,
+            onWeiClick = { onWei("人元") })
         // 贵神（整行可点，弹贵神歌诀）
         val guiName = if (shen["支"] == "丑") "贵人" else (shen["全名"] as String)
         val guiText = Jinkoujue.GUI_GEJUE[shen["简称"] as String] ?: "（暂无该贵神歌诀）"
         KeLine("贵神：", shen["干支"]?.toString()?.substring(0, 1) ?: "", shen["支"] as String,
             guiName, shen["阴阳"] as String, (w["贵神"] as Map<String, Any>)["五行"] as String,
             (w["贵神"] as Map<String, Any>)["旺衰"] as String, yw == "贵神", mark(shen["干支"] as String),
-            { onGanjue(guiName, guiText, true) }, onGanjue)
+            { onGanjue(guiName, guiText, true) }, onGanjue, onWeiClick = { onWei("贵神") })
         // 将神（整行可点，弹将神歌诀）
         val jiangName = Jinkoujue.JIANG_NAMES[jiang["支"] as String] ?: (jiang["支"] as String)
         val jiangText = Jinkoujue.JIANG_GEJUE[jiang["支"] as String] ?: "（暂无该将神歌诀）"
         KeLine("将神：", jiang["干"] as String, jiang["支"] as String,
             jiangName, ZHI_YY[(jiang["支"] as String)[0]] ?: "",
             (w["将神"] as Map<String, Any>)["五行"] as String, (w["将神"] as Map<String, Any>)["旺衰"] as String,
-            yw == "将神", mark(jiang["干支"] as String), { onGanjue(jiangName, jiangText, true) }, onGanjue)
+            yw == "将神", mark(jiang["干支"] as String), { onGanjue(jiangName, jiangText, true) }, onGanjue,
+            onWeiClick = { onWei("将神") })
         // 地分
         KeLine("地分：", "", f["地分"] as String, "", yySym(ZHI_YY[(f["地分"] as String)[0]] ?: ""),
             (w["地分"] as Map<String, Any>)["五行"] as String, (w["地分"] as Map<String, Any>)["旺衰"] as String,
-            yw == "地分", mark(f["地分"] as String), null, onGanjue)
+            yw == "地分", mark(f["地分"] as String), null, onGanjue, onWeiClick = { onWei("地分") })
 
         Spacer(Modifier.height(10.dp))
         // 神煞分位：名字可点击弹歌诀，字号/字重/颜色与原来完全一致，不加下划线
@@ -135,6 +147,22 @@ fun KeCard(result: Map<String, Any>, onGanjue: (String, String, Boolean) -> Unit
 
 private fun yySym(v: String) = if (v == "阳" || v == "+") "+" else "-"
 
+private val WEI_REL_RE = Regex("^(.+?)(生|克)(.+)$")
+
+/** 四位生克主事：按课内五行判定命中，文案取自 GanjueText.WEI_SHENGKE */
+private fun weiShengkeText(wei: String, wx: Map<String, String>): String {
+    val hits = (GanjueText.WEI_SHENGKE[wei] ?: emptyList()).filter { item ->
+        val m = WEI_REL_RE.matchEntire(item.rel) ?: return@filter false
+        val sub = GanjueText.WEI_ALIAS[m.groupValues[1]] ?: return@filter false
+        val obj = GanjueText.WEI_ALIAS[m.groupValues[3]] ?: return@filter false
+        val a = wx[sub] ?: return@filter false
+        val b = wx[obj] ?: return@filter false
+        if (sub != wei) return@filter false
+        if (m.groupValues[2] == "生") GanjueText.WX_SHENG[a] == b else GanjueText.WX_KE[a] == b
+    }.map { it.rel + "：" + it.text }
+    return if (hits.isEmpty()) "本课无命中关系" else hits.joinToString("\n")
+}
+
 @Composable
 private fun DongLine(label: String, arr: List<String>, onGanjue: (String, String, Boolean) -> Unit) {
     val items = arr.map { it.split("(")[0] }
@@ -165,7 +193,7 @@ private fun FlowChips(items: List<String>, onGanjue: (String, String, Boolean) -
 private fun KeLine(
     label: String, gan: String, zhi: String, name: String, yin: String, wx: String, wang: String,
     isYong: Boolean, kongMark: String, onRowClick: (() -> Unit)?, onGanjue: (String, String, Boolean) -> Unit,
-    zhiAsGan: Boolean = false
+    zhiAsGan: Boolean = false, onWeiClick: (() -> Unit)? = null
 ) {
     // 点击分区（严格分离，避免点地支/神名误弹天干窗）：
     // - 天干列：仅天干字可点，弹天干所主（GAN_INFO）
@@ -177,8 +205,9 @@ private fun KeLine(
             .heightIn(min = 22.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // 列 1：标签 44
-        Text(label, fontSize = 14.sp, modifier = Modifier.width(COL_W[0].dp))
+        // 列 1：标签 44——点标签弹「人元/贵神/将神/地分生克主事」
+        Text(label, fontSize = 14.sp, modifier = Modifier.width(COL_W[0].dp)
+            .then(if (onWeiClick != null) Modifier.clickable { onWeiClick() } else Modifier))
         // 列 2：天干 16（仅天干字可点，clip 限制点击区不外溢到地支）
         Box(
             Modifier
