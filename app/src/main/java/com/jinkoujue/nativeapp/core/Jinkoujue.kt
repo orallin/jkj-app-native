@@ -115,6 +115,13 @@ object Jinkoujue {
         "申" to listOf("辰", "巳", "午"), "酉" to listOf("辰", "巳", "午"), "戌" to listOf("辰", "巳", "午"),
         "亥" to listOf("未", "申", "酉"), "子" to listOf("未", "申", "酉"), "丑" to listOf("未", "申", "酉")
     )
+    // 月支在季内的位次（孟/仲/季）：决定季组三支中哪一支为真天喜
+    val TIAN_XI_MONTH_INDEX = mapOf(
+        "寅" to 0, "卯" to 1, "辰" to 2,
+        "巳" to 0, "午" to 1, "未" to 2,
+        "申" to 0, "酉" to 1, "戌" to 2,
+        "亥" to 0, "子" to 1, "丑" to 2
+    )
     val SI_QIU = mapOf(
         "寅" to "丑", "卯" to "丑", "辰" to "丑", "巳" to "辰", "午" to "辰", "未" to "辰",
         "申" to "未", "酉" to "未", "戌" to "未", "亥" to "戌", "子" to "戌", "丑" to "戌"
@@ -377,7 +384,11 @@ object Jinkoujue {
         add("天马(月)", hit(TIAN_MA[my.toString()]))
         TIAN_DE[my.toString()]!!.forEach { add("天德(月)", hit(it)) }
         add("月德(月)", hit(YUE_DE[sanMy]))
-        TIAN_XI[my.toString()]!!.forEach { add("天喜(季)", hit(it)) }
+        // 天喜真假：月支在季内第几位，就取季组第几位为真，余两支为假
+        val xiGroup = TIAN_XI[my.toString()]!!
+        val xiTrue = xiGroup[TIAN_XI_MONTH_INDEX[my.toString()]!!]
+        add("真天喜(月季)", hit(xiTrue))
+        xiGroup.forEach { if (it != xiTrue) add("假天喜(月季)", hit(it)) }
         add("丧门(年支)", hit(ZHI[(idxZ(ny) + 2) % 12].toString()))
         add("吊客(年支)", hit(ZHI[(idxZ(ny) - 2 + 12) % 12].toString()))
         add("病符(年支)", hit(ZHI[(idxZ(ny) - 1 + 12) % 12].toString()))
@@ -418,7 +429,7 @@ object Jinkoujue {
     fun classifyShensha(tokens: Map<String, List<String>>): Map<String, List<String>> {
         val posToWei = mapOf("人元" to "人煞", "神干" to "贵煞", "神支" to "贵煞", "将干" to "将煞", "将支" to "将煞", "地分" to "地煞")
         val out = linkedMapOf("人煞" to mutableListOf<String>(), "贵煞" to mutableListOf(), "将煞" to mutableListOf(), "地煞" to mutableListOf())
-        val order = listOf("天赦","天德","月德","天德合","月德合","天医","地医","生气","六甲","驿马","天马","天喜","桃花","禄倒","马倒","四丘","地煞","丧门","吊客","病符","死气","飞廉","劫煞","灾煞","五鬼","天罗","地网","地医","截命灾煞","丧车","飞符","六丁")
+        val order = listOf("天赦","天德","月德","天德合","月德合","天医","地医","生气","六甲","驿马","天马","真天喜","假天喜","桃花","禄倒","马倒","四丘","地煞","丧门","吊客","病符","死气","飞廉","劫煞","灾煞","五鬼","天罗","地网","地医","截命灾煞","丧车","飞符","六丁")
         tokens.forEach { (name, ps) ->
             val short = name.split("(")[0]
             ps.forEach { p ->
@@ -472,8 +483,40 @@ object Jinkoujue {
         if (pair(eg, esg, "克") && pair(ef, ejg, "克")) add("合局相克", "人元克神干、地分克将干", "和中不和、先成后败、先合后散")
         val zi = idxZ(f.fang); val ji = idxZ(f.jiangZhi); val sh_i = idxZ(f.shenZhi)
         val zhi3 = setOf(f.fang, f.jiangZhi, f.shenZhi)
-        if (ji == (zi + 1) % 12 && sh_i == (zi + 2) % 12) add("进连茹(顺)", "${f.fang}→${f.jiangZhi}→${f.shenZhi}顺连", "事体多顺、主将来；迟滞重叠")
-        else if (ji == (zi - 1 + 12) % 12 && sh_i == (zi - 2 + 12) % 12) add("退连茹(逆)", "${f.shenZhi}→${f.jiangZhi}→${f.fang}逆连", "事体多逆、主已往；迟滞牵连")
+        val shun = ji == (zi + 1) % 12 && sh_i == (zi + 2) % 12
+        val ni = ji == (zi - 1 + 12) % 12 && sh_i == (zi - 2 + 12) % 12
+        if (shun) add("进连茹(顺)", "${f.fang}→${f.jiangZhi}→${f.shenZhi}顺连", "事体多顺、主将来；迟滞重叠")
+        else if (ni) add("退连茹(逆)", "${f.shenZhi}→${f.jiangZhi}→${f.fang}逆连", "事体多逆、主已往；迟滞牵连")
+        else {
+            // 三支相连但次序错乱为跛脚连茹（含亥子丑跨界）
+            val idxset = setOf(zi, ji, sh_i)
+            var contig = false
+            for (a in 0..11) {
+                if (setOf(a % 12, (a + 1) % 12, (a + 2) % 12) == idxset) { contig = true; break }
+            }
+            if (contig) add("跛脚连茹", "${f.fang}${f.jiangZhi}${f.shenZhi}三支相连而序乱", "事体杂乱、节外生枝；迟滞牵连")
+        }
+        // 三刑：无恩（寅巳申）、持势（丑未戌）、无礼（子卯）、自刑（辰午酉亥）
+        listOf(Triple("寅巳申", "无恩之刑(寅巳申)", "知恩不报、反目为仇、恩将仇报；血光灾祸、六亲无靠"),
+               Triple("丑未戌", "持势之刑(丑未戌)", "仗势欺人、勾心斗角、欺诈官司、上下相压、感情不和")).forEach { (grp, name, note) ->
+            val seen = grp.filter { zhi3.contains(it) }
+            if (seen.length >= 2) add(name, "课内见" + seen.sortedBy { idxZ(it) }.joinToString("、") + "相刑", note)
+        }
+        if (zhi3.contains('子') && zhi3.contains('卯')) add("无礼之刑(子卯)", "课内子卯相刑", "无理取闹、尊卑不合、六亲反睦、斗讼官司；占婚异性纠缠、占孕损胎")
+        listOf('辰', '午', '酉', '亥').forEach { z ->
+            if (listOf(f.fang, f.jiangZhi, f.shenZhi).count { it == z } >= 2) add("自刑($z)", "课内两见$z", "自我伤害、自欺欺人、抑郁怪癖、意外争执、小事变大")
+        }
+        // 四绝：寅酉金绝、卯申木绝、子巳火绝、午亥水绝
+        listOf(Triple("寅酉", "金绝(寅酉)", "文书道路伤灾、计划更改、半途而废、劳而无功"),
+               Triple("卯申", "木绝(卯申)", "车马道路灾、破财、车伤盗损"),
+               Triple("子巳", "火绝(子巳)", "男女情义断绝、惊恐、女子受侵害或失财"),
+               Triple("午亥", "水绝(午亥)", "口舌取索、文字斗讼、惊恐不安")).forEach { (pair, name, note) ->
+            if (zhi3.contains(pair[0]) && zhi3.contains(pair[1])) add(name, "${pair}相见为绝", note)
+        }
+        // 刑狱格（木入土）：辰戌临巳亥、上见木（青龙六合或甲乙木）
+        if (listOf('巳', '亥').any { zhi3.contains(it) } && listOf('辰', '戌').any { zhi3.contains(it) } &&
+            (f.renyuan == '甲' || f.renyuan == '乙' || e(f.shenZhi) == "木"))
+            add("刑狱格(木入土)", "巳亥见辰戌、上见木", "官司牢狱、斗打口舌；见金主斩杀、见火血光、见水水灾、土在上主徒刑；冲破空亡或见天月德为解")
         val up = setOf(f.jiangZhi, f.shenZhi)
         val hasAny = { arr: List<Char> -> arr.any { zhi3.contains(it) } }
         if (f.fang == '酉' && up.contains('寅')) {
