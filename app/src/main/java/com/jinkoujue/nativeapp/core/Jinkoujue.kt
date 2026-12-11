@@ -499,8 +499,8 @@ object Jinkoujue {
         // 三刑：无恩（寅巳申）、持势（丑未戌）、无礼（子卯）、自刑（辰午酉亥）
         listOf(Triple("寅巳申", "无恩之刑(寅巳申)", "知恩不报、反目为仇、恩将仇报；血光灾祸、六亲无靠"),
                Triple("丑未戌", "持势之刑(丑未戌)", "仗势欺人、勾心斗角、欺诈官司、上下相压、感情不和")).forEach { (grp, name, note) ->
-            val seen = grp.filter { zhi3.contains(it) }
-            if (seen.length >= 2) add(name, "课内见" + seen.sortedBy { idxZ(it) }.joinToString("、") + "相刑", note)
+            val seen = grp.filter { zhi3.contains(it) }.toList()
+            if (seen.size >= 2) add(name, "课内见" + seen.sortedBy { idxZ(it) }.joinToString("、") + "相刑", note)
         }
         if (zhi3.contains('子') && zhi3.contains('卯')) add("无礼之刑(子卯)", "课内子卯相刑", "无理取闹、尊卑不合、六亲反睦、斗讼官司；占婚异性纠缠、占孕损胎")
         listOf('辰', '午', '酉', '亥').forEach { z ->
