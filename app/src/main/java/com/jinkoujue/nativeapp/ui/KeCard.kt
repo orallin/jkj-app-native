@@ -84,10 +84,10 @@ fun KeCard(result: Map<String, Any>, onGanjue: (String, String, Boolean) -> Unit
         }, fontSize = 13.sp)
         Spacer(Modifier.height(10.dp))
 
-        // 人元（天干，显示在地支列）——点它弹天干所主，与 web 一致
+        // 人元（天干，显示在地支列）——点它弹「人元生克主事」，与 web 一致
         KeLine("人元：", "", f["人元"] as String, "", yySym(GAN_YY[(f["人元"] as String)[0]] ?: ""),
             (w["人元"] as Map<String, Any>)["五行"] as String, (w["人元"] as Map<String, Any>)["旺衰"] as String,
-            yw == "人元", mark(f["人元"] as String), null, onGanjue, zhiAsGan = true,
+            yw == "人元", mark(f["人元"] as String), { onWei("人元") }, onGanjue,
             onWeiClick = { onWei("人元") })
         // 贵神（整行可点，弹贵神歌诀）
         val guiName = if (shen["支"] == "丑") "贵人" else (shen["全名"] as String)
