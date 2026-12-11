@@ -217,10 +217,22 @@ private fun GejueDialog(title: String, text: String, center: Boolean, onDismiss:
         Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = titleColor,
             modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
-        val t = if (center) text else text
-        Text(t, fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
-            textAlign = if (center) TextAlign.Center else TextAlign.Start,
-            modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState()))
+        // 神煞有歌诀/顺口溜：歌诀（或「诀」）段居中，「起法」「主事」段左对齐
+        val (head, tail, headCenter) = if (title in GanjueText.SHENSHA_VERSE) {
+            val lines = text.lines()
+            val k = lines.indexOfFirst { it.startsWith("起法：") || it.startsWith("主事：") }
+            if (k > 0) Triple(lines.take(k).joinToString("\n"), lines.drop(k).joinToString("\n"), true)
+            else Triple(text, "", true)
+        } else Triple(text, "", center)
+        Column(Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
+            Text(head, fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
+                textAlign = if (headCenter) TextAlign.Center else TextAlign.Start,
+                modifier = Modifier.fillMaxWidth())
+            if (tail.isNotEmpty()) {
+                Text(tail, fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
+                    textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
+            }
+        }
     }
 }
 
