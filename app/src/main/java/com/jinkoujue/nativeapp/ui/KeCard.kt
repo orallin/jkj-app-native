@@ -3,6 +3,7 @@ package com.jinkoujue.nativeapp.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -11,6 +12,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -96,11 +98,28 @@ fun KeCard(result: Map<String, Any>, onGanjue: (String, String, Boolean) -> Unit
             yw == "地分", mark(f["地分"] as String), null, onGanjue)
 
         Spacer(Modifier.height(10.dp))
-        // 神煞分位
+        // 神煞分位：名字可点击弹歌诀，字号/字重/颜色与原来完全一致，不加下划线
         val fenwei = result["神煞分位"] as Map<String, List<String>>
         listOf("人煞", "贵煞", "将煞", "地煞").forEach { wei ->
-            val vals = fenwei[wei].orEmpty().joinToString("、")
-            Text("$wei：$vals", fontSize = 14.sp)
+            val vals = fenwei[wei].orEmpty()
+            val shaText = buildAnnotatedString {
+                append("$wei：")
+                vals.forEachIndexed { idx, name ->
+                    if (idx > 0) append("、")
+                    val start = length
+                    append(name)
+                    addStringAnnotation(tag = "sha", annotation = name, start = start, end = length)
+                }
+            }
+            ClickableText(
+                text = shaText,
+                style = TextStyle(fontSize = 14.sp),
+                onClick = { offset ->
+                    shaText.getStringAnnotations("sha", offset, offset).firstOrNull()?.let { hit ->
+                        GanjueText.SHENSHA_INFO[hit.item]?.let { text -> onGanjue(hit.item, text, false) }
+                    }
+                }
+            )
         }
         Spacer(Modifier.height(10.dp))
         // 五动 / 三动

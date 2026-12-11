@@ -165,6 +165,11 @@ object Jinkoujue {
     )
     // 马倒（太岁年支三合）：寅午戌酉、申子辰卯、巳酉丑子、亥卯未午
     val MA_DAO = mapOf("寅午戌" to "酉", "申子辰" to "卯", "巳酉丑" to "子", "亥卯未" to "午")
+    // 飞符（古题「飞符加年月日」，年/月/日干起）：甲巳、乙辰、丙卯、丁寅、戊丑、己午、庚未、辛申、壬酉、癸戌
+    val FEI_FU = mapOf(
+        "甲" to "巳", "乙" to "辰", "丙" to "卯", "丁" to "寅", "戊" to "丑",
+        "己" to "午", "庚" to "未", "辛" to "申", "壬" to "酉", "癸" to "戌"
+    )
     val TIAN_YI = ZHI.map { m -> m.toString() to ZHI[(ZHI.indexOf(m) + 8) % 12].toString() }.toMap()
 
     val JIE_LONGS = listOf(315, 345, 15, 45, 75, 105, 135, 165, 195, 225, 255, 285)
@@ -400,6 +405,10 @@ object Jinkoujue {
         // 禄倒/马倒：以太岁年干、年支起，落课内六字
         add("禄倒(年干)", hit(LU_DAO[pillars["年"]!![0].toString()]))
         add("马倒(年支)", hit(MA_DAO[sanNy]))
+        // 飞符：以起课年/月/日干起，所落之支入课内六字即验（古题「飞符加年月日」）
+        listOf(pillars["年"]!![0], pillars["月"]!![0], pillars["日"]!![0]).forEach { g ->
+            add("飞符(年月日干)", hit(FEI_FU[g.toString()]))
+        }
         val ganMarks = listOf(positions["人元"], positions["神干"], positions["将干"])
         if (ganMarks.contains("甲")) add("六甲(干)", hit("甲"))
         if (ganMarks.contains("丁")) add("六丁(干)", hit("丁"))
@@ -409,7 +418,7 @@ object Jinkoujue {
     fun classifyShensha(tokens: Map<String, List<String>>): Map<String, List<String>> {
         val posToWei = mapOf("人元" to "人煞", "神干" to "贵煞", "神支" to "贵煞", "将干" to "将煞", "将支" to "将煞", "地分" to "地煞")
         val out = linkedMapOf("人煞" to mutableListOf<String>(), "贵煞" to mutableListOf(), "将煞" to mutableListOf(), "地煞" to mutableListOf())
-        val order = listOf("天赦","天德","月德","天德合","月德合","天医","地医","生气","六甲","驿马","天马","天喜","桃花","禄倒","马倒","四丘","地煞","丧门","吊客","病符","死气","飞廉","劫煞","灾煞","五鬼","天罗","地网","地医","截命灾煞","丧车","六丁")
+        val order = listOf("天赦","天德","月德","天德合","月德合","天医","地医","生气","六甲","驿马","天马","天喜","桃花","禄倒","马倒","四丘","地煞","丧门","吊客","病符","死气","飞廉","劫煞","灾煞","五鬼","天罗","地网","地医","截命灾煞","丧车","飞符","六丁")
         tokens.forEach { (name, ps) ->
             val short = name.split("(")[0]
             ps.forEach { p ->
