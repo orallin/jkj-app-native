@@ -817,11 +817,16 @@ object Jinkoujue {
         val ganR = rushi.filter { it["层"] == "天干" }
         if (mainR.isNotEmpty()) { lines.add("入式歌："); mainR.forEach { lines.add("· " + it["歌诀"]) } }
         if (ganR.isNotEmpty()) { lines.add("入式歌·天干："); ganR.forEach { lines.add("· " + it["歌诀"]) } }
-        lines.add("格局：")
         val geshi = result["格局"] as List<Map<String, String>>
-        if (geshi.isNotEmpty()) geshi.forEach { lines.add("· ${it["格局"]}：${it["依据"]}，${it["主断"]}") } else lines.add("· 无典型格局")
+        if (geshi.isNotEmpty()) {
+            lines.add("格局：")
+            geshi.forEach { lines.add("· ${it["格局"]}：${it["依据"]}，${it["主断"]}") }
+        }
         val jg = result["五行聚管"]
-        if (jg is Map<*, *> && jg.isNotEmpty()) lines.add("五行聚管：${jg["组合"]}（${jg["依据"]}）：${jg["主断"]}") else lines.add("五行聚管：古诀未载，按聚行之势与余行生克参断")
+        if (jg is Map<*, *> && jg.isNotEmpty()) {
+            val note = jg["主断"]?.toString().orEmpty()
+            if (!note.contains("古诀未载")) lines.add("五行聚管：${jg["组合"]}（${jg["依据"]}）：${note}")
+        }
         var gejue = ""
         if (yw == "将神") gejue = JIANG_GEJUE[jiang["支"] as String] ?: ""
         else if (yw == "贵神") gejue = GUI_GEJUE[shen["简称"] as String] ?: ""

@@ -84,10 +84,10 @@ fun KeCard(result: Map<String, Any>, onGanjue: (String, String, Boolean) -> Unit
         }, fontSize = 13.sp)
         Spacer(Modifier.height(10.dp))
 
-        // 人元（天干，显示在地支列）——点它弹「人元生克主事」，与 web 一致
+        // 人元（天干，显示在地支列）——点本字弹天干信息；只有点「人元」标签弹生克主事
         KeLine("人元：", "", f["人元"] as String, "", yySym(GAN_YY[(f["人元"] as String)[0]] ?: ""),
             (w["人元"] as Map<String, Any>)["五行"] as String, (w["人元"] as Map<String, Any>)["旺衰"] as String,
-            yw == "人元", mark(f["人元"] as String), { onWei("人元") }, onGanjue,
+            yw == "人元", mark(f["人元"] as String), null, onGanjue, zhiAsGan = true,
             onWeiClick = { onWei("人元") })
         // 贵神（整行可点，弹贵神歌诀）
         val guiName = if (shen["支"] == "丑") "贵人" else (shen["全名"] as String)
@@ -185,15 +185,15 @@ private fun weiGanzhiText(wei: String, f: Map<String, Any>): String {
 private fun weiDongText(wei: String, result: Map<String, Any>): String {
     val d = result["动象"] as? Map<String, Any> ?: return ""
     val condMap = GanjueText.WEI_DONG_COND[wei] ?: emptyMap()
-    return listOf("五动" to "五动", "五动天干" to "五动(天干)", "三动" to "三动").joinToString("\n") { (key, label) ->
+    return listOf("五动" to "五动", "五动天干" to "五动(天干)", "三动" to "三动").mapNotNull { (key, label) ->
         val allow = condMap[key] ?: emptyList()
         val names = (d[key] as? List<*>)?.mapNotNull { item ->
             val s = item.toString()
             val m = Regex("\\(([^)]+)\\)").find(s) ?: return@mapNotNull null
             if (allow.contains(m.groupValues[1])) s.substringBefore("(") else null
         }.orEmpty()
-        label + "：" + if (names.isEmpty()) "无" else names.joinToString("、")
-    }
+        if (names.isEmpty()) null else label + "：" + names.joinToString("、")
+    }.joinToString("\n")
 }
 
 /** 四位弹窗全文：生克主事 →（空行）干支关系 →（空行）三动五动 */
@@ -201,8 +201,8 @@ private fun weiPopupText(wei: String, result: Map<String, Any>, wx: Map<String, 
     val lines = mutableListOf(weiShengkeText(wei, wx))
     val gz = weiGanzhiText(wei, result["四位"] as Map<String, Any>)
     if (gz.isNotEmpty()) lines.add(gz)
-    lines.add("")
-    lines.add(weiDongText(wei, result))
+    val dong = weiDongText(wei, result)
+    if (dong.isNotEmpty()) { lines.add(""); lines.add(dong) }
     return lines.joinToString("\n")
 }
 

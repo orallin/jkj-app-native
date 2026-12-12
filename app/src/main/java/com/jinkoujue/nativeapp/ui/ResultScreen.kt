@@ -256,13 +256,15 @@ private fun DuankeBody(result: Map<String, Any>) {
             Text("入式歌·天干：", fontSize = 14.sp)
             ganR.forEach { Text("· ${it["歌诀"]}", fontSize = 14.sp) }
         }
-        Text("格局：", fontSize = 14.sp)
-        if (geshi.isNotEmpty()) geshi.forEach { Text("· ${it["格局"]}：${it["依据"]}，${it["主断"]}", fontSize = 14.sp) }
-        else Text("· 无典型格局", fontSize = 14.sp)
+        if (geshi.isNotEmpty()) {
+            Text("格局：", fontSize = 14.sp)
+            geshi.forEach { Text("· ${it["格局"]}：${it["依据"]}，${it["主断"]}", fontSize = 14.sp) }
+        }
         if (jg is Map<*, *> && jg.isNotEmpty()) {
-            Text("五行聚管：${jg["组合"]}（${jg["依据"]}）：${jg["主断"]}", fontSize = 14.sp)
-        } else {
-            Text("五行聚管：古诀未载，按聚行之势与余行生克参断", fontSize = 14.sp)
+            val note = jg["主断"]?.toString().orEmpty()
+            if (!note.contains("古诀未载")) {
+                Text("五行聚管：${jg["组合"]}（${jg["依据"]}）：${note}", fontSize = 14.sp)
+            }
         }
     }
 }
