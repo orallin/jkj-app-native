@@ -54,7 +54,8 @@ fun KeCard(result: Map<String, Any>, onGanjue: (String, String, Boolean) -> Unit
         "地分" to (w["地分"] as Map<String, Any>)["五行"] as String
     )
     val onWei: (String) -> Unit = { wei ->
-        onGanjue(GanjueText.WEI_TITLE[wei] ?: "${wei}生克主事", weiPopupText(wei, result, wxOf), false)
+        val text = weiPopupText(wei, result, wxOf)
+        if (text.isNotEmpty()) onGanjue(GanjueText.WEI_TITLE[wei] ?: "${wei}生克主事", text, false)
     }
 
     fun mark(text: String): String {
@@ -160,7 +161,7 @@ private fun weiShengkeText(wei: String, wx: Map<String, String>): String {
         if (sub != wei) return@filter false
         if (m.groupValues[2] == "生") GanjueText.WX_SHENG[a] == b else GanjueText.WX_KE[a] == b
     }.map { it.rel + "：" + it.text }
-    return if (hits.isEmpty()) "本课无命中关系" else hits.joinToString("\n")
+    return hits.joinToString("\n")
 }
 
 /** 贵神干支 / 将神干支五行关系，只取命中的一条 */
@@ -198,11 +199,13 @@ private fun weiDongText(wei: String, result: Map<String, Any>): String {
 
 /** 四位弹窗全文：生克主事 →（空行）干支关系 →（空行）三动五动 */
 private fun weiPopupText(wei: String, result: Map<String, Any>, wx: Map<String, String>): String {
-    val lines = mutableListOf(weiShengkeText(wei, wx))
+    val lines = mutableListOf<String>()
+    val sk = weiShengkeText(wei, wx)
+    if (sk.isNotEmpty()) lines.add(sk)
     val gz = weiGanzhiText(wei, result["四位"] as Map<String, Any>)
     if (gz.isNotEmpty()) lines.add(gz)
     val dong = weiDongText(wei, result)
-    if (dong.isNotEmpty()) { lines.add(""); lines.add(dong) }
+    if (dong.isNotEmpty()) { if (lines.isNotEmpty()) lines.add(""); lines.add(dong) }
     return lines.joinToString("\n")
 }
 
