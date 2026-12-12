@@ -807,7 +807,7 @@ object Jinkoujue {
         val wdg = dong["五动天干"] as List<String>
         val san = dong["三动"] as List<String>
         lines.add("五动：" + (wu.map { it.split("(")[0] }.joinToString("、").ifEmpty { "无" }))
-        if (wdg.isNotEmpty()) lines.add("五动·天干：" + wdg.joinToString("、"))
+        if (wdg.isNotEmpty()) lines.add("五动(天干)：" + wdg.joinToString("、"))
         lines.add("三动：" + (san.map { it.split("(")[0] }.joinToString("、").ifEmpty { "无" }))
         lines.add("")
         lines.add("── 断课参考 ──")

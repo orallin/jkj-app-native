@@ -140,7 +140,7 @@ fun KeCard(result: Map<String, Any>, onGanjue: (String, String, Boolean) -> Unit
         val wdg = dong["五动天干"] as List<String>
         val san = dong["三动"] as List<String>
         DongLine("五动", wu, onGanjue)
-        if (wdg.isNotEmpty()) DongLine("五动·天干", wdg, onGanjue)
+        if (wdg.isNotEmpty()) DongLine("五动(天干)", wdg, onGanjue)
         DongLine("三动", san, onGanjue)
     }
 }
@@ -185,7 +185,7 @@ private fun weiGanzhiText(wei: String, f: Map<String, Any>): String {
 private fun weiDongText(wei: String, result: Map<String, Any>): String {
     val d = result["动象"] as? Map<String, Any> ?: return ""
     val condMap = GanjueText.WEI_DONG_COND[wei] ?: emptyMap()
-    return listOf("五动" to "五动", "五动天干" to "五动·天干", "三动" to "三动").joinToString("\n") { (key, label) ->
+    return listOf("五动" to "五动", "五动天干" to "五动(天干)", "三动" to "三动").joinToString("\n") { (key, label) ->
         val allow = condMap[key] ?: emptyList()
         val names = (d[key] as? List<*>)?.mapNotNull { item ->
             val s = item.toString()
@@ -200,7 +200,7 @@ private fun weiDongText(wei: String, result: Map<String, Any>): String {
 private fun weiPopupText(wei: String, result: Map<String, Any>, wx: Map<String, String>): String {
     val lines = mutableListOf(weiShengkeText(wei, wx))
     val gz = weiGanzhiText(wei, result["四位"] as Map<String, Any>)
-    if (gz.isNotEmpty()) { lines.add(""); lines.add(gz) }
+    if (gz.isNotEmpty()) lines.add(gz)
     lines.add("")
     lines.add(weiDongText(wei, result))
     return lines.joinToString("\n")
