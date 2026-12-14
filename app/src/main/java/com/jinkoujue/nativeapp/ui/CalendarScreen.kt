@@ -57,6 +57,21 @@ private fun daysInSolarMonth(y: Int, m: Int): Int = java.util.Calendar.getInstan
     clear(); set(y, m - 1, 1)
 }.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
 
+private fun calMonthOptions(y: Int, mode: String): List<Pair<String, Int>> = if (mode == "solar") {
+    (1..12).map { it.toString().padStart(2, '0') to it }
+} else {
+    LunarYear.fromYear(y).getMonths().filter { it.getYear() == y }.map { mo ->
+        val v = if (mo.isLeap()) -mo.getMonth() else mo.getMonth()
+        ((if (mo.isLeap()) "闰" else "") + LunarUtil.MONTH[mo.getMonth()] + "月") to v
+    }
+}
+
+private fun calDayMax(y: Int, m: Int, mode: String): Int = if (mode == "solar") {
+    daysInSolarMonth(y, m)
+} else {
+    try { LunarMonth.fromYm(y, m).getDayCount() } catch (_: Exception) { 30 }
+}
+
 private fun calSolar(p: CalPick): Solar = Solar.fromYmdHms(p.y, p.m, p.d, p.h, p.mi, 0)
 
 private fun calWxColor(ch: Char): Color = when (CAL_WX[ch.toString()]) {
@@ -340,20 +355,14 @@ private fun CalendarDateSheet(
             val l = calSolar(p).getLunar()
             py = l.getYear(); pm = l.getMonth(); pd = l.getDay(); ph = p.h; pmi = p.mi
         }
+        pd = pd.coerceIn(1, calDayMax(py, pm, m))
         jump++
     }
     LaunchedEffect(Unit) { initFrom(selected, mode) }
 
     val years = (1950..calNow().y + 10).map { it.toString().padStart(4, '0') to it }
-    val monthOpts: List<Pair<String, Int>> = if (mode == "solar") {
-        (1..12).map { "${it.toString().padStart(2, '0')}" to it }
-    } else {
-        LunarYear.fromYear(py).getMonths().filter { it.getYear() == py }.map { mo ->
-            val v = if (mo.isLeap()) -mo.getMonth() else mo.getMonth()
-            ((if (mo.isLeap()) "闰" else "") + LunarUtil.MONTH[mo.getMonth()] + "月") to v
-        }
-    }
-    val dayCount = if (mode == "solar") daysInSolarMonth(py, pm) else LunarMonth.fromYm(py, pm).getDayCount()
+    val monthOpts = calMonthOptions(py, mode)
+    val dayCount = calDayMax(py, pm, mode)
     val dayOpts = (1..dayCount).map {
         (if (mode == "solar") it.toString().padStart(2, '0') else LunarUtil.DAY[it]) to it
     }
@@ -373,6 +382,7 @@ private fun CalendarDateSheet(
             Spacer(Modifier.weight(1f))
             TextButton(onClick = { initFrom(calNow(), mode) }) { Text("今日", color = Ink) }
             Button(onClick = {
+                if (pd !in 1..calDayMax(py, pm, mode)) return@Button
                 val p = if (mode == "solar") CalPick(py, pm, pd, ph, pmi)
                 else {
                     val s = Lunar.fromYmdHms(py, pm, pd, ph, pmi, 0).getSolar()
@@ -393,11 +403,19 @@ private fun CalendarDateSheet(
             Button(onClick = {
                 val s = input.filter { it.isDigit() }
                 if (s.length >= 10) {
-                    py = s.substring(0, 4).toIntOrNull() ?: py
-                    pm = s.substring(4, 6).toIntOrNull() ?: pm
-                    pd = s.substring(6, 8).toIntOrNull() ?: pd
-                    ph = s.substring(8, 10).toIntOrNull() ?: ph
-                    if (s.length >= 12) pmi = s.substring(10, 12).toIntOrNull() ?: pmi
+                    val y = s.substring(0, 4).toIntOrNull() ?: return@Button
+                    val mo = s.substring(4, 6).toIntOrNull() ?: return@Button
+                    val d = s.substring(6, 8).toIntOrNull() ?: return@Button
+                    val h = s.substring(8, 10).toIntOrNull() ?: return@Button
+                    val mi = if (s.length >= 12) s.substring(10, 12).toIntOrNull() ?: 0 else 0
+                    if (y !in 1950..calNow().y + 10 || h !in 0..23 || mi !in 0..59) return@Button
+                    if (mode == "solar") {
+                        if (mo !in 1..12 || d !in 1..daysInSolarMonth(y, mo)) return@Button
+                    } else {
+                        if (calMonthOptions(y, "lunar").none { it.second == mo }) return@Button
+                        if (d !in 1..calDayMax(y, mo, "lunar")) return@Button
+                    }
+                    py = y; pm = mo; pd = d; ph = h; pmi = mi
                     jump++
                 }
             }, modifier = Modifier.height(50.dp), colors = ButtonDefaults.buttonColors(containerColor = CardColor),
@@ -409,8 +427,15 @@ private fun CalendarDateSheet(
                 .clip(RoundedCornerShape(8.dp)).background(RedSoft.copy(alpha = 0.12f))
                 .border(1.dp, RedSoft, RoundedCornerShape(8.dp)))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                CalWheel(years, py, jump) { py = it; if (mode == "lunar") pd = pd.coerceAtMost(LunarMonth.fromYm(py, pm).getDayCount()) else pd = pd.coerceAtMost(daysInSolarMonth(py, pm)) }
-                CalWheel(monthOpts, pm, jump) { pm = it; pd = pd.coerceAtMost(if (mode == "solar") daysInSolarMonth(py, pm) else LunarMonth.fromYm(py, pm).getDayCount()) }
+                CalWheel(years, py, jump) {
+                    py = it
+                    if (mode == "lunar") {
+                        val opts = calMonthOptions(py, "lunar")
+                        if (opts.none { o -> o.second == pm }) pm = opts.firstOrNull()?.second ?: 1
+                    }
+                    pd = pd.coerceAtMost(calDayMax(py, pm, mode))
+                }
+                CalWheel(monthOpts, pm, jump) { pm = it; pd = pd.coerceAtMost(calDayMax(py, pm, mode)) }
                 CalWheel(dayOpts, pd, jump) { pd = it }
                 CalWheel((0..23).map { it.toString().padStart(2, '0') to it }, ph, jump) { ph = it }
                 CalWheel((0..59).map { it.toString().padStart(2, '0') to it }, pmi, jump) { pmi = it }
