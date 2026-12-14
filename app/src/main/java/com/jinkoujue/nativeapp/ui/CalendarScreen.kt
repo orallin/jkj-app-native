@@ -90,13 +90,22 @@ private fun ColoredGanzhi(text: String, fontSize: Int = 16, bold: Boolean = fals
 }
 
 @Composable
-fun CalendarScreen() {
+fun CalendarScreen(resetKey: Int = 0) {
     val now = calNow()
     var selected by remember { mutableStateOf(now) }
     var viewY by remember { mutableIntStateOf(now.y) }
     var viewM by remember { mutableIntStateOf(now.m) }
     var pickerOpen by remember { mutableStateOf(false) }
     var mode by remember { mutableStateOf("solar") }
+
+    LaunchedEffect(resetKey) {
+        if (resetKey > 0) {
+            val n = calNow()
+            selected = n
+            viewY = n.y
+            viewM = n.m
+        }
+    }
 
     val isToday = selected.y == now.y && selected.m == now.m && selected.d == now.d
     val solar = calSolar(selected)
@@ -167,7 +176,10 @@ fun CalendarScreen() {
                         val sf = cellSolar.getFestivals()
                         val lf = cellLunar.getFestivals()
                         val jq = cellLunar.getJieQi()
-                        val label = sf.firstOrNull() ?: lf.firstOrNull() ?: jq ?: cellLunar.getDayInChinese()
+                        val label = sf.firstOrNull()?.takeIf { it.isNotEmpty() }
+                            ?: lf.firstOrNull()?.takeIf { it.isNotEmpty() }
+                            ?: jq.takeIf { it.isNotEmpty() }
+                            ?: cellLunar.getDayInChinese()
                         val marked = sf.isNotEmpty() || lf.isNotEmpty() || jq.isNotEmpty()
                         val cellColor = if (on) Color.White else if (weekend || (inMonth && marked)) RedPrimary else if (inMonth) Ink else Color(0xFFB0B0B5)
                         Column(
@@ -211,7 +223,6 @@ fun CalendarScreen() {
                         pillars.forEach { (gz, suffix, _) ->
                             Row {
                                 ColoredGanzhi(gz, 16, false)
-                                Spacer(Modifier.width(2.dp))
                                 Text(suffix, color = Ink)
                             }
                         }
@@ -249,19 +260,19 @@ fun CalendarScreen() {
                 Triple(gan, z, i == 1)
             }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardColor)
-                .border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 6.dp)) {
-                Column(Modifier.width(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("时", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = RedPrimary)
-                    Text("辰", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = RedPrimary)
+                .border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(horizontal = 6.dp, vertical = 4.dp)) {
+                Column(Modifier.width(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("时", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = RedPrimary)
+                    Text("辰", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = RedPrimary)
                 }
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(2.dp))
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
                     hourCells.forEach { (gan, z, on) ->
-                        Column(Modifier.padding(end = 2.dp).clip(RoundedCornerShape(6.dp))
+                        Column(Modifier.clip(RoundedCornerShape(6.dp))
                             .border(1.dp, if (on) RedPrimary else Color.Transparent, RoundedCornerShape(6.dp))
-                            .padding(horizontal = 6.dp, vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(gan, fontSize = 16.sp, color = Ink)
-                            Text(z, fontSize = 16.sp, color = Ink)
+                            .padding(horizontal = 2.dp, vertical = 2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(gan, fontSize = 14.sp, color = Ink)
+                            Text(z, fontSize = 14.sp, color = Ink)
                         }
                     }
                 }
@@ -315,7 +326,7 @@ fun CalendarScreen() {
 @Composable
 private fun YjRow(label: String, color: Color, body: String, extraLabel: String, extra: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(color), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(28.dp).clip(RoundedCornerShape(12.dp)).background(color), contentAlignment = Alignment.Center) {
             Text(label, fontSize = 13.sp, color = Color.White, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(10.dp))

@@ -54,7 +54,8 @@ fun AppBottomNav(
     onCalendar: () -> Unit,
     onTool: () -> Unit,
     onArchive: () -> Unit,
-    onToolDoubleClick: () -> Unit
+    onToolDoubleClick: () -> Unit,
+    onCalendarDoubleClick: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth().background(CardColor)) {
         // 对齐 web .bottom-nav 的 border-top:1px solid var(--line)
@@ -65,7 +66,13 @@ fun AppBottomNav(
                 .padding(vertical = 8.dp)
                 .navigationBarsPadding() // 对齐 web 的 safe-bottom，避免手势条遮挡
         ) {
-            NavItem("日历", current == "calendar", onCalendar, Modifier.weight(1f))
+            NavItem(
+                label = "日历",
+                selected = current == "calendar",
+                onClick = onCalendar,
+                modifier = Modifier.weight(1f),
+                onDoubleClick = onCalendarDoubleClick
+            )
             NavItem(
                 label = "起课",
                 selected = current == "tool",

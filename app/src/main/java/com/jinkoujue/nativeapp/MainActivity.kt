@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
                 val ctx = LocalContext.current
                 val vm = remember { AppViewModel(application) }
                 var screen by remember { mutableStateOf("tool") }
+                var calendarResetKey by remember { mutableIntStateOf(0) }
 
                 Column(Modifier.fillMaxSize()) {
                     // 内容区用 weight(1f) 占剩余高度，把底部导航留在屏幕底部。
@@ -32,7 +33,7 @@ class MainActivity : ComponentActivity() {
                         // Crossfade 只淡入淡出、不位移，避免与底部导航显隐冲突。
                         Crossfade(targetState = screen, animationSpec = tween(durationMillis = 220)) { dest ->
                             when (dest) {
-                                "calendar" -> CalendarScreen()
+                                "calendar" -> CalendarScreen(resetKey = calendarResetKey)
                                 "tool" -> ToolScreen(vm, onCalculated = { screen = "result" })
                                 "result" -> ResultScreen(vm, onBack = { screen = vm.resultFrom.value })
                                 "archive" -> ArchiveScreen(vm, onOpen = { _: Archive -> vm.resultFrom.value = "archive"; screen = "result" })
@@ -49,6 +50,10 @@ class MainActivity : ComponentActivity() {
                             onToolDoubleClick = {
                                 vm.resetForm()
                                 Toast.makeText(ctx, "已重置", Toast.LENGTH_SHORT).show()
+                            },
+                            onCalendarDoubleClick = {
+                                calendarResetKey++
+                                Toast.makeText(ctx, "已切换到今天", Toast.LENGTH_SHORT).show()
                             }
                         )
                     }
