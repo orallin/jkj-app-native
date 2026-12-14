@@ -189,22 +189,23 @@ fun CalendarScreen() {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
-                    Text(sub, fontSize = 13.sp, color = Color(0xFF777777))
                     Spacer(Modifier.height(8.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         pillars.forEach { (gz, suffix, _) ->
-                            Row(Modifier.weight(1f)) {
+                            Row {
                                 ColoredGanzhi(gz, 16, true)
                                 Text(suffix, color = Ink)
                             }
                         }
                     }
-                    Spacer(Modifier.height(5.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         pillars.forEach { (_, _, nayin) ->
-                            Text(nayin, Modifier.weight(1f), fontSize = 16.sp, color = Ink, maxLines = 1)
+                            Text(nayin, fontSize = 16.sp, color = Ink, maxLines = 1)
                         }
                     }
+                    Spacer(Modifier.height(6.dp))
+                    Text(sub, fontSize = 13.sp, color = Color(0xFF777777))
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -274,7 +275,7 @@ fun CalendarScreen() {
                     group.forEachIndexed { idx, (k, v) ->
                         if (idx > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(LineColor))
                         Column(Modifier.weight(1f).padding(horizontal = 8.dp),
-                            horizontalAlignment = if (group.size <= 2) Alignment.Start else Alignment.CenterHorizontally) {
+                            horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(k, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = RedPrimary)
                             Text(v, fontSize = if (group.size == 5) 13.sp else 14.sp, color = Ink, lineHeight = 20.sp)
                         }
