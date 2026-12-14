@@ -177,75 +177,112 @@ fun CalendarScreen() {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             val title = lunar.getMonthInChinese() + "月" + lunar.getDayInChinese()
             val sub = listOf(lunar.getHou(), lunar.getWuHou()).filter { it.isNotEmpty() }.joinToString(" ")
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardColor)
-                .border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(14.dp)) {
-                Text(title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
-                Text(sub, fontSize = 13.sp, color = Color(0xFF555555))
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ColoredGanzhi(lunar.getYearInGanZhi(), 16, true); Text("年", color = Ink)
-                    ColoredGanzhi(lunar.getMonthInGanZhi(), 16, true); Text("月", color = Ink)
-                    ColoredGanzhi(lunar.getDayInGanZhi(), 16, true); Text("日", color = Ink)
-                    ColoredGanzhi(lunar.getTimeInGanZhi(), 16, true); Text("时", color = Ink)
-                }
-                Text(listOf(lunar.getYearNaYin(), lunar.getMonthNaYin(), lunar.getDayNaYin(), lunar.getTimeNaYin())
-                    .filter { it.isNotEmpty() }.joinToString(" "), fontSize = 13.sp, color = Color(0xFF777777))
-            }
-            Spacer(Modifier.height(12.dp))
-
-            val yi = lunar.getDayYi(); val ji = lunar.getDayJi(); val js = lunar.getDayJiShen()
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardColor)
-                .border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(12.dp)) {
-                YjRow("宜", RedPrimary, yi.joinToString(" "), js.joinToString(" "))
-                Spacer(Modifier.height(8.dp))
-                YjRow("忌", Color(0xFF222222), ji.joinToString(" "), "")
-            }
-            Spacer(Modifier.height(12.dp))
-
-            val curZhi = CAL_ZHI[((selected.h + 1) / 2) % 12]
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-                CAL_ZHI.forEach { z ->
-                    val startGan = CAL_DAY_START[lunar.getDayGan()] ?: 0
-                    val gan = "甲乙丙丁戊己庚辛壬癸"[(startGan + CAL_ZHI.indexOf(z)) % 10]
-                    val text = gan.toString() + z
-                    Column(Modifier.padding(end = 4.dp).clip(RoundedCornerShape(8.dp))
-                        .background(if (z == curZhi) RedSoft else Color(0xFFFAFAFA))
-                        .border(1.dp, if (z == curZhi) RedPrimary else LineColor, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 8.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(z, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (z == curZhi) RedPrimary else Ink)
-                        Text(text, fontSize = 12.sp, color = Color(0xFF555555))
-                    }
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-
-            val infos = listOf(
-                "值神" to lunar.getDayTianShen() + "[" + lunar.getDayTianShenType().take(1) + "]",
-                "冲煞" to "冲" + lunar.getChongShengXiao() + " 煞" + lunar.getSha(),
-                "星宿" to lunar.getXiu() + lunar.getZheng() + lunar.getAnimal(),
-                "建除" to lunar.getZhiXing(),
-                "财神" to lunar.getDayPositionCaiDesc(),
-                "喜神" to lunar.getDayPositionXiDesc(),
-                "福神" to lunar.getDayPositionFuDesc(),
-                "阳贵" to lunar.getDayPositionYangGuiDesc(),
-                "阴贵" to lunar.getDayPositionYinGuiDesc(),
-                "胎神" to lunar.getDayPositionTai(),
-                "彭祖百忌" to (lunar.getPengZuGan() + " " + lunar.getPengZuZhi())
+            val pillars = listOf(
+                Triple(lunar.getYearInGanZhi(), "年", lunar.getYearNaYin()),
+                Triple(lunar.getMonthInGanZhi(), "月", lunar.getMonthNaYin()),
+                Triple(lunar.getDayInGanZhi(), "日", lunar.getDayNaYin()),
+                Triple(lunar.getTimeInGanZhi(), "时", lunar.getTimeNaYin())
             )
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardColor)
-                .border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(12.dp)) {
-                infos.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth()) {
-                        pair.forEach { (k, v) ->
-                            Row(Modifier.weight(1f).padding(vertical = 3.dp)) {
-                                Text(k + "：", fontSize = 12.sp, color = Color(0xFF999999))
-                                Text(v, fontSize = 12.sp, color = if (k == "值神" || k == "冲煞") RedPrimary else Ink)
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(14.dp)).background(CardColor)
+                .border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                Box(Modifier.fillMaxHeight().width(5.dp).clip(RoundedCornerShape(3.dp)).background(RedPrimary))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    Text(sub, fontSize = 13.sp, color = Color(0xFF777777))
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pillars.forEach { (gz, suffix, _) ->
+                            Row(Modifier.weight(1f)) {
+                                ColoredGanzhi(gz, 16, true)
+                                Text(suffix, color = Ink)
                             }
+                        }
+                    }
+                    Spacer(Modifier.height(5.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pillars.forEach { (_, _, nayin) ->
+                            Text(nayin, Modifier.weight(1f), fontSize = 16.sp, color = Ink, maxLines = 1)
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(90.dp))
+            Spacer(Modifier.height(12.dp))
+
+            val yi = lunar.getDayYi(); val ji = lunar.getDayJi()
+            val js = lunar.getDayJiShen(); val xs = lunar.getDayXiongSha()
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardColor)
+                .border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(12.dp)) {
+                YjRow("宜", RedPrimary, yi.joinToString(" "), "吉神", js.joinToString(" "))
+                Spacer(Modifier.height(10.dp))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(LineColor))
+                Spacer(Modifier.height(10.dp))
+                YjRow("忌", Color(0xFF222222), ji.joinToString(" "), "凶煞", xs.joinToString(" "))
+            }
+            Spacer(Modifier.height(12.dp))
+
+            val curZhi = CAL_ZHI[((selected.h + 1) / 2) % 12]
+            val curIdx = CAL_ZHI.indexOf(curZhi)
+            val startGan = CAL_DAY_START[lunar.getDayGan()] ?: 0
+            val hourCells = (0 until 13).map { i ->
+                val z = CAL_ZHI[(curIdx - 1 + i + 12) % 12]
+                val gan = "甲乙丙丁戊己庚辛壬癸"[(startGan + CAL_ZHI.indexOf(z)) % 10].toString()
+                Triple(gan, z, i == 1)
+            }
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardColor)
+                .border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 6.dp)) {
+                Column(Modifier.width(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("时", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = RedPrimary)
+                    Text("辰", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = RedPrimary)
+                }
+                Spacer(Modifier.width(6.dp))
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                    hourCells.forEach { (gan, z, on) ->
+                        Column(Modifier.padding(end = 2.dp).clip(RoundedCornerShape(6.dp))
+                            .border(1.dp, if (on) RedPrimary else Color.Transparent, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 6.dp, vertical = 3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(gan, fontSize = 16.sp, color = Ink)
+                            Text(z, fontSize = 16.sp, color = Ink)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+
+            val infoGroups = listOf(
+                listOf(
+                    "财神" to lunar.getDayPositionCaiDesc(),
+                    "喜神" to lunar.getDayPositionXiDesc(),
+                    "福神" to lunar.getDayPositionFuDesc(),
+                    "阳贵" to lunar.getDayPositionYangGuiDesc(),
+                    "阴贵" to lunar.getDayPositionYinGuiDesc()
+                ),
+                listOf(
+                    "值神" to lunar.getDayTianShen() + "[" + lunar.getDayTianShenType().take(1) + "]",
+                    "冲煞" to "冲" + lunar.getChongShengXiao() + " 煞" + lunar.getSha(),
+                    "星宿" to lunar.getXiu() + lunar.getZheng() + lunar.getAnimal(),
+                    "建除" to lunar.getZhiXing()
+                ),
+                listOf(
+                    "胎神" to lunar.getDayPositionTai(),
+                    "彭祖百忌" to (lunar.getPengZuGan() + " " + lunar.getPengZuZhi())
+                )
+            )
+            infoGroups.forEach { group ->
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(14.dp)).background(CardColor)
+                    .border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(vertical = 10.dp)) {
+                    group.forEachIndexed { idx, (k, v) ->
+                        if (idx > 0) Box(Modifier.width(1.dp).fillMaxHeight().background(LineColor))
+                        Column(Modifier.weight(1f).padding(horizontal = 8.dp),
+                            horizontalAlignment = if (group.size <= 2) Alignment.Start else Alignment.CenterHorizontally) {
+                            Text(k, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = RedPrimary)
+                            Text(v, fontSize = if (group.size == 5) 13.sp else 14.sp, color = Ink, lineHeight = 20.sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            Spacer(Modifier.height(78.dp))
         }
     }
 
@@ -257,15 +294,21 @@ fun CalendarScreen() {
 }
 
 @Composable
-private fun YjRow(label: String, color: Color, body: String, extra: String) {
+private fun YjRow(label: String, color: Color, body: String, extraLabel: String, extra: String) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        Box(Modifier.size(26.dp).clip(RoundedCornerShape(13.dp)).background(color), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(color), contentAlignment = Alignment.Center) {
             Text(label, fontSize = 13.sp, color = Color.White, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(10.dp))
         Column {
-            Text(body, fontSize = 14.sp, color = Ink, lineHeight = 22.sp)
-            if (extra.isNotEmpty()) Text("吉神  $extra", fontSize = 13.sp, color = Color(0xFF777777))
+            Text(body, fontSize = 15.sp, color = Ink, lineHeight = 24.sp)
+            if (extra.isNotEmpty()) {
+                Row {
+                    Text(extraLabel, fontSize = 14.sp, color = Color(0xFF999999))
+                    Spacer(Modifier.width(8.dp))
+                    Text(extra, fontSize = 14.sp, color = Color(0xFF777777))
+                }
+            }
         }
     }
 }
