@@ -1,8 +1,10 @@
 package com.jinkoujue.nativeapp.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -46,7 +48,13 @@ fun TopTabBar() {
 
 // ---------- 底部导航（web: .bottom-nav） ----------
 @Composable
-fun AppBottomNav(current: String, onTool: () -> Unit, onArchive: () -> Unit) {
+fun AppBottomNav(
+    current: String,
+    onCalendar: () -> Unit,
+    onTool: () -> Unit,
+    onArchive: () -> Unit,
+    onToolDoubleClick: () -> Unit
+) {
     Column(Modifier.fillMaxWidth().background(CardColor)) {
         // 对齐 web .bottom-nav 的 border-top:1px solid var(--line)
         Box(Modifier.fillMaxWidth().height(1.dp).background(LineColor))
@@ -56,16 +64,35 @@ fun AppBottomNav(current: String, onTool: () -> Unit, onArchive: () -> Unit) {
                 .padding(vertical = 8.dp)
                 .navigationBarsPadding() // 对齐 web 的 safe-bottom，避免手势条遮挡
         ) {
-            NavItem("起课", current == "tool", onTool, Modifier.weight(1f))
+            NavItem("日历", current == "calendar", onCalendar, Modifier.weight(1f))
+            NavItem(
+                label = "起课",
+                selected = current == "tool",
+                onClick = onTool,
+                modifier = Modifier.weight(1f),
+                onDoubleClick = onToolDoubleClick
+            )
             NavItem("档案", current == "archive", onArchive, Modifier.weight(1f))
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NavItem(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun NavItem(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    onDoubleClick: (() -> Unit)? = null
+) {
     Column(
-        modifier.clickable { onClick() },
+        modifier.combinedClickable(
+            interactionSource = null,
+            indication = null,
+            onClick = onClick,
+            onDoubleClick = onDoubleClick
+        ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {

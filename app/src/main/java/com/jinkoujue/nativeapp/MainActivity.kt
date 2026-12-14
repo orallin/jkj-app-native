@@ -1,6 +1,7 @@
 package com.jinkoujue.nativeapp
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -9,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import com.jinkoujue.nativeapp.data.Archive
 import com.jinkoujue.nativeapp.theme.AppTheme
 import com.jinkoujue.nativeapp.ui.*
@@ -18,6 +20,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             AppTheme {
+                val ctx = LocalContext.current
                 val vm = remember { AppViewModel(application) }
                 var screen by remember { mutableStateOf("tool") }
 
@@ -29,6 +32,7 @@ class MainActivity : ComponentActivity() {
                         // Crossfade 只淡入淡出、不位移，避免与底部导航显隐冲突。
                         Crossfade(targetState = screen, animationSpec = tween(durationMillis = 220)) { dest ->
                             when (dest) {
+                                "calendar" -> CalendarScreen()
                                 "tool" -> ToolScreen(vm, onCalculated = { screen = "result" })
                                 "result" -> ResultScreen(vm, onBack = { screen = vm.resultFrom.value })
                                 "archive" -> ArchiveScreen(vm, onOpen = { _: Archive -> vm.resultFrom.value = "archive"; screen = "result" })
@@ -39,8 +43,13 @@ class MainActivity : ComponentActivity() {
                     if (screen != "result") {
                         AppBottomNav(
                             current = screen,
+                            onCalendar = { screen = "calendar" },
                             onTool = { screen = "tool" },
-                            onArchive = { screen = "archive" }
+                            onArchive = { screen = "archive" },
+                            onToolDoubleClick = {
+                                vm.resetForm()
+                                Toast.makeText(ctx, "已重置", Toast.LENGTH_SHORT).show()
+                            }
                         )
                     }
                 }
@@ -49,7 +58,7 @@ class MainActivity : ComponentActivity() {
                 // 起课页不接管，交给系统默认退出。
                 BackHandler(enabled = screen != "tool") {
                     if (screen == "result") screen = vm.resultFrom.value
-                    else if (screen == "archive") screen = "tool"
+                    else screen = "tool"
                 }
             }
         }

@@ -1,0 +1,422 @@
+package com.jinkoujue.nativeapp.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.jinkoujue.nativeapp.theme.*
+import com.nlf.calendar.Lunar
+import com.nlf.calendar.LunarMonth
+import com.nlf.calendar.LunarUtil
+import com.nlf.calendar.LunarYear
+import com.nlf.calendar.Solar
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
+
+private val CAL_ZHI = listOf("子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥")
+private val CAL_DAY_START = mapOf("甲" to 0,"己" to 0,"乙" to 2,"庚" to 2,"丙" to 4,"辛" to 4,"丁" to 6,"壬" to 6,"戊" to 8,"癸" to 8)
+private val CAL_WX = mapOf(
+    "甲" to "木","乙" to "木","丙" to "火","丁" to "火","戊" to "土","己" to "土","庚" to "金","辛" to "金","壬" to "水","癸" to "水",
+    "子" to "水","丑" to "土","寅" to "木","卯" to "木","辰" to "土","巳" to "火","午" to "火","未" to "土","申" to "金","酉" to "金","戌" to "土","亥" to "水"
+)
+private const val CAL_ROW_H_DP = 44
+private const val CAL_PAD_DP = 66
+private const val CAL_VISIBLE_H_DP = CAL_PAD_DP * 2 + CAL_ROW_H_DP
+
+private data class CalPick(val y: Int, val m: Int, val d: Int, val h: Int, val mi: Int)
+
+private fun calNow(): CalPick {
+    val c = java.util.Calendar.getInstance()
+    return CalPick(
+        c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1,
+        c.get(java.util.Calendar.DAY_OF_MONTH),
+        c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE)
+    )
+}
+
+private fun daysInSolarMonth(y: Int, m: Int): Int = java.util.Calendar.getInstance().apply {
+    clear(); set(y, m - 1, 1)
+}.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
+
+private fun calSolar(p: CalPick): Solar = Solar.fromYmdHms(p.y, p.m, p.d, p.h, p.mi, 0)
+
+private fun calWxColor(ch: Char): Color = when (CAL_WX[ch.toString()]) {
+    "木" -> Color(0xFF2F9E44); "火" -> Color(0xFFE03131); "土" -> Color(0xFF7A5C30)
+    "金" -> Color(0xFFB8860B); "水" -> Color(0xFF1C6FD6); else -> Ink
+}
+
+@Composable
+private fun ColoredGanzhi(text: String, fontSize: Int = 16, bold: Boolean = false) {
+    Row {
+        text.forEach { ch ->
+            Text(ch.toString(), fontSize = fontSize.sp, color = calWxColor(ch),
+                fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
+        }
+    }
+}
+
+@Composable
+fun CalendarScreen() {
+    val now = calNow()
+    var selected by remember { mutableStateOf(now) }
+    var viewY by remember { mutableIntStateOf(now.y) }
+    var viewM by remember { mutableIntStateOf(now.m) }
+    var pickerOpen by remember { mutableStateOf(false) }
+    var mode by remember { mutableStateOf("solar") }
+
+    val isToday = selected.y == now.y && selected.m == now.m && selected.d == now.d
+    val solar = calSolar(selected)
+    val lunar = solar.getLunar()
+
+    Column(Modifier.fillMaxSize().background(BgColor).verticalScroll(rememberScrollState())) {
+        Spacer(Modifier.height(18.dp))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.clickable { mode = "solar"; pickerOpen = true }, verticalAlignment = Alignment.CenterVertically) {
+                Text("${viewY}年${viewM}月", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Spacer(Modifier.width(5.dp))
+                Text("⌄", fontSize = 18.sp, color = Color(0xFF777777))
+            }
+            Spacer(Modifier.weight(1f))
+            if (!isToday) {
+                Box(Modifier.size(30.dp).clip(RoundedCornerShape(15.dp)).background(RedSoft)
+                    .border(1.dp, RedPrimary, RoundedCornerShape(15.dp))
+                    .clickable { val n = calNow(); selected = n; viewY = n.y; viewM = n.m },
+                    contentAlignment = Alignment.Center) {
+                    Text("今", fontSize = 14.sp, color = RedPrimary, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(8.dp))
+            }
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).background(RedPrimary)
+                .clickable {
+                    viewM--; if (viewM < 1) { viewM = 12; viewY-- }
+                }, contentAlignment = Alignment.Center) {
+                Text("‹", fontSize = 24.sp, color = Color.White)
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).background(RedPrimary)
+                .clickable {
+                    viewM++; if (viewM > 12) { viewM = 1; viewY++ }
+                }, contentAlignment = Alignment.Center) {
+                Text("›", fontSize = 24.sp, color = Color.White)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+            listOf("周一","周二","周三","周四","周五","周六","周日").forEachIndexed { i, label ->
+                Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (i >= 5) RedPrimary else Ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.weight(1f))
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+
+        val first = java.util.Calendar.getInstance().apply { clear(); set(viewY, viewM - 1, 1) }
+        val lead = (first.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7
+        val start = java.util.Calendar.getInstance().apply { clear(); set(viewY, viewM - 1, 1 - lead) }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(14.dp))
+            .background(CardColor).border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(vertical = 6.dp)) {
+            repeat(6) { wk ->
+                Row(Modifier.fillMaxWidth()) {
+                    repeat(7) { col ->
+                        val c = start.clone() as java.util.Calendar
+                        c.add(java.util.Calendar.DATE, wk * 7 + col)
+                        val y = c.get(java.util.Calendar.YEAR)
+                        val m = c.get(java.util.Calendar.MONTH) + 1
+                        val d = c.get(java.util.Calendar.DAY_OF_MONTH)
+                        val inMonth = y == viewY && m == viewM
+                        val weekend = c.get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.SUNDAY ||
+                                c.get(java.util.Calendar.DAY_OF_WEEK) == java.util.Calendar.SATURDAY
+                        val on = y == selected.y && m == selected.m && d == selected.d
+                        val cellSolar = Solar.fromYmd(y, m, d)
+                        val cellLunar = cellSolar.getLunar()
+                        val sf = cellSolar.getFestivals()
+                        val lf = cellLunar.getFestivals()
+                        val jq = cellLunar.getJieQi()
+                        val label = sf.firstOrNull() ?: lf.firstOrNull() ?: jq ?: cellLunar.getDayInChinese()
+                        val marked = sf.isNotEmpty() || lf.isNotEmpty() || jq.isNotEmpty()
+                        val cellColor = if (on) Color.White else if (weekend || (inMonth && marked)) RedPrimary else if (inMonth) Ink else Color(0xFFB0B0B5)
+                        Column(
+                            Modifier.weight(1f).height(56.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(if (on) RedPrimary else Color.Transparent)
+                                .clickable { selected = CalPick(y, m, d, selected.h, selected.mi); viewY = y; viewM = m },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text("$d", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = cellColor)
+                            Text(label, fontSize = 10.sp, color = cellColor)
+                            Text(cellLunar.getDayInGanZhi(), fontSize = 9.sp,
+                                color = if (on) Color.White else Color(0xFFA2A2A7))
+                            if (marked && !on) Spacer(Modifier.size(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF2F9E44)))
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+
+        // 选中日详情
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            val title = lunar.getMonthInChinese() + "月" + lunar.getDayInChinese()
+            val sub = listOf(lunar.getHou(), lunar.getWuHou()).filter { it.isNotEmpty() }.joinToString(" ")
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardColor)
+                .border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                Text(title, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Text(sub, fontSize = 13.sp, color = Color(0xFF555555))
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ColoredGanzhi(lunar.getYearInGanZhi(), 16, true); Text("年", color = Ink)
+                    ColoredGanzhi(lunar.getMonthInGanZhi(), 16, true); Text("月", color = Ink)
+                    ColoredGanzhi(lunar.getDayInGanZhi(), 16, true); Text("日", color = Ink)
+                    ColoredGanzhi(lunar.getTimeInGanZhi(), 16, true); Text("时", color = Ink)
+                }
+                Text(listOf(lunar.getYearNaYin(), lunar.getMonthNaYin(), lunar.getDayNaYin(), lunar.getTimeNaYin())
+                    .filter { it.isNotEmpty() }.joinToString(" "), fontSize = 13.sp, color = Color(0xFF777777))
+            }
+            Spacer(Modifier.height(12.dp))
+
+            val yi = lunar.getDayYi(); val ji = lunar.getDayJi(); val js = lunar.getDayJiShen()
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardColor)
+                .border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(12.dp)) {
+                YjRow("宜", RedPrimary, yi.joinToString(" "), js.joinToString(" "))
+                Spacer(Modifier.height(8.dp))
+                YjRow("忌", Color(0xFF222222), ji.joinToString(" "), "")
+            }
+            Spacer(Modifier.height(12.dp))
+
+            val curZhi = CAL_ZHI[((selected.h + 1) / 2) % 12]
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                CAL_ZHI.forEach { z ->
+                    val startGan = CAL_DAY_START[lunar.getDayGan()] ?: 0
+                    val gan = "甲乙丙丁戊己庚辛壬癸"[(startGan + CAL_ZHI.indexOf(z)) % 10]
+                    val text = gan.toString() + z
+                    Column(Modifier.padding(end = 4.dp).clip(RoundedCornerShape(8.dp))
+                        .background(if (z == curZhi) RedSoft else Color(0xFFFAFAFA))
+                        .border(1.dp, if (z == curZhi) RedPrimary else LineColor, RoundedCornerShape(8.dp))
+                        .padding(horizontal = 8.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(z, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (z == curZhi) RedPrimary else Ink)
+                        Text(text, fontSize = 12.sp, color = Color(0xFF555555))
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+
+            val infos = listOf(
+                "值神" to lunar.getDayTianShen() + "[" + lunar.getDayTianShenType().take(1) + "]",
+                "冲煞" to "冲" + lunar.getChongShengXiao() + " 煞" + lunar.getSha(),
+                "星宿" to lunar.getXiu() + lunar.getZheng() + lunar.getAnimal(),
+                "建除" to lunar.getZhiXing(),
+                "财神" to lunar.getDayPositionCaiDesc(),
+                "喜神" to lunar.getDayPositionXiDesc(),
+                "福神" to lunar.getDayPositionFuDesc(),
+                "阳贵" to lunar.getDayPositionYangGuiDesc(),
+                "阴贵" to lunar.getDayPositionYinGuiDesc(),
+                "胎神" to lunar.getDayPositionTai(),
+                "彭祖百忌" to (lunar.getPengZuGan() + " " + lunar.getPengZuZhi())
+            )
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardColor)
+                .border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(12.dp)) {
+                infos.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth()) {
+                        pair.forEach { (k, v) ->
+                            Row(Modifier.weight(1f).padding(vertical = 3.dp)) {
+                                Text(k + "：", fontSize = 12.sp, color = Color(0xFF999999))
+                                Text(v, fontSize = 12.sp, color = if (k == "值神" || k == "冲煞") RedPrimary else Ink)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(90.dp))
+        }
+    }
+
+    if (pickerOpen) {
+        CalendarDateSheet(mode, selected, onMode = { mode = it }, onDismiss = { pickerOpen = false }, onPick = { p ->
+            selected = p; viewY = p.y; viewM = p.m; pickerOpen = false
+        })
+    }
+}
+
+@Composable
+private fun YjRow(label: String, color: Color, body: String, extra: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Box(Modifier.size(26.dp).clip(RoundedCornerShape(13.dp)).background(color), contentAlignment = Alignment.Center) {
+            Text(label, fontSize = 13.sp, color = Color.White, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text(body, fontSize = 14.sp, color = Ink, lineHeight = 22.sp)
+            if (extra.isNotEmpty()) Text("吉神  $extra", fontSize = 13.sp, color = Color(0xFF777777))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CalendarDateSheet(
+    mode: String,
+    selected: CalPick,
+    onMode: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onPick: (CalPick) -> Unit
+) {
+    var py by remember { mutableIntStateOf(selected.y) }
+    var pm by remember { mutableIntStateOf(selected.m) }
+    var pd by remember { mutableIntStateOf(selected.d) }
+    var ph by remember { mutableIntStateOf(selected.h) }
+    var pmi by remember { mutableIntStateOf(selected.mi) }
+    var input by remember { mutableStateOf("") }
+    var jump by remember { mutableIntStateOf(0) }
+
+    fun initFrom(p: CalPick, m: String) {
+        if (m == "solar") {
+            py = p.y; pm = p.m; pd = p.d; ph = p.h; pmi = p.mi
+        } else {
+            val l = calSolar(p).getLunar()
+            py = l.getYear(); pm = l.getMonth(); pd = l.getDay(); ph = p.h; pmi = p.mi
+        }
+        jump++
+    }
+    LaunchedEffect(Unit) { initFrom(selected, mode) }
+
+    val years = (1950..calNow().y + 10).map { it.toString().padStart(4, '0') to it }
+    val monthOpts: List<Pair<String, Int>> = if (mode == "solar") {
+        (1..12).map { "${it.toString().padStart(2, '0')}" to it }
+    } else {
+        LunarYear.fromYear(py).getMonths().filter { it.getYear() == py }.map { mo ->
+            val v = if (mo.isLeap()) -mo.getMonth() else mo.getMonth()
+            ((if (mo.isLeap()) "闰" else "") + LunarUtil.MONTH[mo.getMonth()] + "月") to v
+        }
+    }
+    val dayCount = if (mode == "solar") daysInSolarMonth(py, pm) else LunarMonth.fromYm(py, pm).getDayCount()
+    val dayOpts = (1..dayCount).map {
+        (if (mode == "solar") it.toString().padStart(2, '0') else LunarUtil.DAY[it]) to it
+    }
+
+    BottomSheet(onDismiss = onDismiss) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.border(1.dp, LineColor, RoundedCornerShape(9.dp)).clip(RoundedCornerShape(9.dp))) {
+                Box(Modifier.background(if (mode == "solar") RedPrimary else CardColor)
+                    .clickable { onMode("solar"); initFrom(selected, "solar") }.padding(horizontal = 14.dp, vertical = 7.dp)) {
+                    Text("公历", fontSize = 14.sp, color = if (mode == "solar") Color.White else Ink)
+                }
+                Box(Modifier.background(if (mode == "lunar") RedPrimary else CardColor)
+                    .clickable { onMode("lunar"); initFrom(selected, "lunar") }.padding(horizontal = 14.dp, vertical = 7.dp)) {
+                    Text("农历", fontSize = 14.sp, color = if (mode == "lunar") Color.White else Ink)
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { initFrom(calNow(), mode) }) { Text("今日", color = Ink) }
+            Button(onClick = {
+                val p = if (mode == "solar") CalPick(py, pm, pd, ph, pmi)
+                else {
+                    val s = Lunar.fromYmdHms(py, pm, pd, ph, pmi, 0).getSolar()
+                    CalPick(s.getYear(), s.getMonth(), s.getDay(), ph, pmi)
+                }
+                onPick(p)
+            }, shape = RoundedCornerShape(18.dp), colors = ButtonDefaults.buttonColors(containerColor = RedPrimary)) {
+                Text("确定")
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth()) {
+            OutlinedTextField(value = input, onValueChange = { input = it },
+                placeholder = { Text("输入年月日时分，如 199003270255", fontSize = 12.sp) },
+                modifier = Modifier.weight(1f).height(50.dp), singleLine = true,
+                textStyle = LocalTextStyle.current.copy(fontSize = 13.sp))
+            Spacer(Modifier.width(8.dp))
+            Button(onClick = {
+                val s = input.filter { it.isDigit() }
+                if (s.length >= 10) {
+                    py = s.substring(0, 4).toIntOrNull() ?: py
+                    pm = s.substring(4, 6).toIntOrNull() ?: pm
+                    pd = s.substring(6, 8).toIntOrNull() ?: pd
+                    ph = s.substring(8, 10).toIntOrNull() ?: ph
+                    if (s.length >= 12) pmi = s.substring(10, 12).toIntOrNull() ?: pmi
+                    jump++
+                }
+            }, modifier = Modifier.height(50.dp), colors = ButtonDefaults.buttonColors(containerColor = CardColor),
+                shape = RoundedCornerShape(10.dp)) { Text("查询", color = RedPrimary, fontSize = 14.sp) }
+        }
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().height(CAL_VISIBLE_H_DP.dp)) {
+            Box(Modifier.align(Alignment.Center).fillMaxWidth().height(CAL_ROW_H_DP.dp)
+                .clip(RoundedCornerShape(8.dp)).background(RedSoft.copy(alpha = 0.12f))
+                .border(1.dp, RedSoft, RoundedCornerShape(8.dp)))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                CalWheel(years, py, jump) { py = it; if (mode == "lunar") pd = pd.coerceAtMost(LunarMonth.fromYm(py, pm).getDayCount()) else pd = pd.coerceAtMost(daysInSolarMonth(py, pm)) }
+                CalWheel(monthOpts, pm, jump) { pm = it; pd = pd.coerceAtMost(if (mode == "solar") daysInSolarMonth(py, pm) else LunarMonth.fromYm(py, pm).getDayCount()) }
+                CalWheel(dayOpts, pd, jump) { pd = it }
+                CalWheel((0..23).map { it.toString().padStart(2, '0') to it }, ph, jump) { ph = it }
+                CalWheel((0..59).map { it.toString().padStart(2, '0') to it }, pmi, jump) { pmi = it }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RowScope.CalWheel(
+    items: List<Pair<String, Int>>,
+    selected: Int,
+    jump: Int,
+    onPick: (Int) -> Unit
+) {
+    val rowPx = with(LocalDensity.current) { CAL_ROW_H_DP.dp.toPx() }
+    val scroll = rememberScrollState()
+    val last = (items.size - 1).coerceAtLeast(0)
+    val targetIndex = items.indexOfFirst { it.second == selected }.coerceAtLeast(0)
+    val targetPx = (targetIndex * rowPx).roundToInt()
+    val first = remember { mutableStateOf(true) }
+    LaunchedEffect(targetPx, jump, items.size) {
+        snapshotFlow { scroll.maxValue }.first { it > 0 }
+        if (first.value) { scroll.scrollTo(targetPx); first.value = false }
+        else if (abs(scroll.value - targetPx) > 1) scroll.animateScrollTo(targetPx)
+    }
+    LaunchedEffect(scroll.isScrollInProgress) {
+        if (!first.value && !scroll.isScrollInProgress) {
+            val idx = (scroll.value / rowPx).roundToInt().coerceIn(0, last)
+            val snapPx = (idx * rowPx).roundToInt()
+            if (abs(scroll.value - snapPx) > 1) scroll.animateScrollTo(snapPx)
+            val v = items[idx].second
+            if (v != selected) onPick(v)
+        }
+    }
+    Box(Modifier.weight(1f).height(CAL_VISIBLE_H_DP.dp).clip(RoundedCornerShape(8.dp))) {
+        Column(Modifier.fillMaxSize().verticalScroll(scroll), horizontalAlignment = Alignment.CenterHorizontally) {
+            Spacer(Modifier.height(CAL_PAD_DP.dp))
+            items.forEach { (label, v) ->
+                val on = v == selected
+                Box(Modifier.fillMaxWidth().height(CAL_ROW_H_DP.dp).combinedClickable(
+                    interactionSource = null, indication = null,
+                    onClick = { onPick(v) }, onDoubleClick = null
+                ), contentAlignment = Alignment.Center) {
+                    Text(label, fontSize = if (on) 19.sp else 17.sp,
+                        fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                        color = if (on) Color(0xFF111111) else Color(0xFFC8C8CC))
+                }
+            }
+            Spacer(Modifier.height(CAL_PAD_DP.dp))
+        }
+    }
+}

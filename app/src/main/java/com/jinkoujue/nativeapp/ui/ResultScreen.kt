@@ -84,7 +84,7 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
 
             // 断课参考（折叠）
             FoldCard("断课参考", duanOpen, { duanOpen = !duanOpen }) {
-                DuankeBody(result)
+                DuankeBody(result) { title, text -> gejue = Triple(title, text, false) }
             }
             Spacer(Modifier.height(12.dp))
 
@@ -238,7 +238,7 @@ private fun GejueDialog(title: String, text: String, center: Boolean, onDismiss:
 
 @Suppress("UNCHECKED_CAST")
 @Composable
-private fun DuankeBody(result: Map<String, Any>) {
+private fun DuankeBody(result: Map<String, Any>, onGejue: (String, String) -> Unit) {
     val yw = (result["用爻"] as Map<String, Any>)["位置"] as String
     val rule = (result["用爻"] as Map<String, Any>)["rule"] as String
     val rushi = (result["入式歌"] as? List<*>)?.mapNotNull { it as? Map<String, String> } ?: emptyList()
@@ -248,13 +248,24 @@ private fun DuankeBody(result: Map<String, Any>) {
     val jg = result["五行聚管"]
     Column {
         Text("用爻：$yw（$rule）", fontSize = 14.sp)
+        fun rushiLine(item: Map<String, String>) {
+            val name = item["歌诀"] ?: ""
+            val jie = item["解曰"] ?: ""
+            val bai = item["白话"] ?: ""
+            val hasDetail = jie.isNotEmpty() || bai.isNotEmpty()
+            val body = (if (jie.isNotEmpty()) "解曰：$jie" else "") +
+                (if (jie.isNotEmpty() && bai.isNotEmpty()) "\n\n" else "") +
+                (if (bai.isNotEmpty()) "白话：$bai" else "")
+            Text("· $name", fontSize = 14.sp,
+                modifier = if (hasDetail) Modifier.clickable { onGejue(name, body) } else Modifier)
+        }
         if (mainR.isNotEmpty()) {
             Text("入式歌：", fontSize = 14.sp)
-            mainR.forEach { Text("· ${it["歌诀"]}", fontSize = 14.sp) }
+            mainR.forEach { rushiLine(it) }
         }
         if (ganR.isNotEmpty()) {
             Text("入式歌·天干：", fontSize = 14.sp)
-            ganR.forEach { Text("· ${it["歌诀"]}", fontSize = 14.sp) }
+            ganR.forEach { rushiLine(it) }
         }
         if (geshi.isNotEmpty()) {
             Text("格局：", fontSize = 14.sp)
