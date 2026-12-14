@@ -210,7 +210,8 @@ fun CalendarScreen() {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         pillars.forEach { (gz, suffix, _) ->
                             Row {
-                                ColoredGanzhi(gz, 16, true)
+                                ColoredGanzhi(gz, 16, false)
+                                Spacer(Modifier.width(2.dp))
                                 Text(suffix, color = Ink)
                             }
                         }
@@ -283,7 +284,7 @@ fun CalendarScreen() {
                 ),
                 listOf(
                     "胎神" to lunar.getDayPositionTai(),
-                    "彭祖百忌" to (lunar.getPengZuGan() + " " + lunar.getPengZuZhi())
+                    "彭祖百忌" to (lunar.getPengZuGan() + "\n" + lunar.getPengZuZhi())
                 )
             )
             infoGroups.forEach { group ->
