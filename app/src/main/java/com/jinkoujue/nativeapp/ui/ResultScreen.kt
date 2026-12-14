@@ -248,6 +248,7 @@ private fun DuankeBody(result: Map<String, Any>, onGejue: (String, String) -> Un
     val jg = result["五行聚管"]
     Column {
         Text("用爻：$yw（$rule）", fontSize = 14.sp)
+        @Composable
         fun rushiLine(item: Map<String, String>) {
             val name = item["歌诀"] ?: ""
             val jie = item["解曰"] ?: ""
