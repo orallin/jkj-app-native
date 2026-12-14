@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -86,10 +87,11 @@ private fun NavItem(
     modifier: Modifier,
     onDoubleClick: (() -> Unit)? = null
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Column(
         modifier.combinedClickable(
-            interactionSource = null,
-            indication = null,
+            interactionSource = interactionSource,
+            indication = LocalIndication.current,
             onClick = onClick,
             onDoubleClick = onDoubleClick
         ),

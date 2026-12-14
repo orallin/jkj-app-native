@@ -5,7 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -428,6 +430,7 @@ private fun RowScope.CalWheel(
 ) {
     val rowPx = with(LocalDensity.current) { CAL_ROW_H_DP.dp.toPx() }
     val scroll = rememberScrollState()
+    val interactionSource = remember { MutableInteractionSource() }
     val last = (items.size - 1).coerceAtLeast(0)
     val targetIndex = items.indexOfFirst { it.second == selected }.coerceAtLeast(0)
     val targetPx = (targetIndex * rowPx).roundToInt()
@@ -452,7 +455,7 @@ private fun RowScope.CalWheel(
             items.forEach { (label, v) ->
                 val on = v == selected
                 Box(Modifier.fillMaxWidth().height(CAL_ROW_H_DP.dp).combinedClickable(
-                    interactionSource = null, indication = null,
+                    interactionSource = interactionSource, indication = LocalIndication.current,
                     onClick = { onPick(v) }, onDoubleClick = null
                 ), contentAlignment = Alignment.Center) {
                     Text(label, fontSize = if (on) 19.sp else 17.sp,
