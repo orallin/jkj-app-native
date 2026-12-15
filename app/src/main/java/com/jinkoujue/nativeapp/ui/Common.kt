@@ -13,8 +13,9 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -106,8 +107,12 @@ private fun NavItem(
         verticalArrangement = Arrangement.Center
     ) {
         val color = if (selected) RedPrimary else Color(0xFF9A9AA0)
-        // 对齐 web .nav-ico：线性 SVG 图标（起课=文档列表，档案=文件夹），24dp
-        val icon = if (label == "起课") Icons.Outlined.Description else Icons.Outlined.Folder
+        // 对齐 web .nav-ico：日历=日历图标，起课=四宫格，档案=文件夹，24dp
+        val icon = when (label) {
+            "日历" -> Icons.Outlined.CalendarMonth
+            "起课" -> Icons.Outlined.Widgets
+            else -> Icons.Outlined.Folder
+        }
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
         Spacer(Modifier.height(3.dp))
         Text(label, fontSize = 12.sp, color = color, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)

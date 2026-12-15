@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -116,31 +120,30 @@ fun CalendarScreen(resetKey: Int = 0) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.clickable { mode = "solar"; pickerOpen = true }, verticalAlignment = Alignment.CenterVertically) {
                 Text("${viewY}年${viewM}月", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
-                Spacer(Modifier.width(5.dp))
-                Text("⌄", fontSize = 18.sp, color = Color(0xFF777777))
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = Color(0xFF777777), modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.weight(1f))
             if (!isToday) {
-                Box(Modifier.size(30.dp).clip(RoundedCornerShape(15.dp)).background(RedSoft)
-                    .border(1.dp, RedPrimary, RoundedCornerShape(15.dp))
+                Box(Modifier.size(30.dp).clip(RoundedCornerShape(12.dp)).background(RedPrimary)
                     .clickable { val n = calNow(); selected = n; viewY = n.y; viewM = n.m },
                     contentAlignment = Alignment.Center) {
-                    Text("今", fontSize = 14.sp, color = RedPrimary, fontWeight = FontWeight.Bold)
+                    Text("今", fontSize = 14.sp, color = Color.White, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(8.dp))
             }
-            Box(Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).background(RedPrimary)
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(12.dp)).background(RedPrimary)
                 .clickable {
                     viewM--; if (viewM < 1) { viewM = 12; viewY-- }
                 }, contentAlignment = Alignment.Center) {
-                Text("‹", fontSize = 24.sp, color = Color.White)
+                Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = "上个月", tint = Color.White, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(8.dp))
-            Box(Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).background(RedPrimary)
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(12.dp)).background(RedPrimary)
                 .clickable {
                     viewM++; if (viewM > 12) { viewM = 1; viewY++ }
                 }, contentAlignment = Alignment.Center) {
-                Text("›", fontSize = 24.sp, color = Color.White)
+                Icon(Icons.Filled.KeyboardArrowRight, contentDescription = "下个月", tint = Color.White, modifier = Modifier.size(20.dp))
             }
         }
         Spacer(Modifier.height(14.dp))
