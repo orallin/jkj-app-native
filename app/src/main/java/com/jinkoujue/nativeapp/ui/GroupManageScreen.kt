@@ -56,8 +56,6 @@ fun GroupManageScreen(vm: AppViewModel, onBack: () -> Unit) {
             Text("档案分组", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Ink)
         }
         Column(Modifier.padding(horizontal = 20.dp)) {
-            Text("我的分组", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Ink)
-            Spacer(Modifier.height(6.dp))
             Text("管理您的档案分组，支持排序、编辑和删除操作。", fontSize = 13.sp, color = Muted)
             Spacer(Modifier.height(16.dp))
         }
@@ -88,14 +86,15 @@ fun GroupManageScreen(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         }
-        // 底部 ＋ 按钮：非圆形（圆角矩形）、文档流占位，永远在最下、不悬浮遮挡列表
-        Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+        // 底部 ＋ 按钮：圆角方形（非圆形）、居中、文档流占位，永远在最下、不悬浮遮挡列表
+        Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
             Button(
                 onClick = { addText = ""; showAdd = true },
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.size(56.dp),
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(0.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = RedPrimary)
-            ) { Text("＋ 新增分组", fontSize = 16.sp, color = Color.White) }
+            ) { Text("＋", fontSize = 30.sp, color = Color.White) }
         }
     }
 
