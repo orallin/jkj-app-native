@@ -56,7 +56,7 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
     var query by remember { mutableStateOf("") }                    // 搜索关键词
     var searchText by remember { mutableStateOf("") }               // 搜索输入框
     var showSort by remember { mutableStateOf(false) }              // 排序弹窗
-    var sortBy by remember { mutableIntStateOf(vm.archiveSort) }    // 0=创建时间 1=排盘时间
+    var sortBy by remember { mutableIntStateOf(vm.archiveSort.value) } // 0=创建时间 1=排盘时间
 
     LaunchedEffect(refreshTick) { archives = vm.db.all() }
 
