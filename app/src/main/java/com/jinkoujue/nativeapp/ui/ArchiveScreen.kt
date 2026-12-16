@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
@@ -91,6 +92,9 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
         // 计数 + 搜索 / 排序 / 导入导出
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("共 ${shown.size} 条" + if (query.isNotEmpty()) "（搜索）" else "", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
+            Icon(Icons.Filled.Add, contentDescription = "新增分组", tint = Ink,
+                modifier = Modifier.size(21.dp).clickable { addGroupName = ""; showAddGroup = true })
+            Spacer(Modifier.width(14.dp))
             Icon(Icons.Filled.Search, contentDescription = "搜索", tint = Ink,
                 modifier = Modifier.size(21.dp).clickable { searchText = query; showSearch = true })
             Spacer(Modifier.width(14.dp))
@@ -99,7 +103,7 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
             Spacer(Modifier.width(14.dp))
             Text("导入/导出 ▾", fontSize = 13.sp, color = RedPrimary, modifier = Modifier.clickable { showTransfer = true })
         }
-        // 分组条：只显示当前选中的一个胶囊（点击弹窗筛选），加号保留新增分组（位置待用户确认）
+        // 分组条：只显示当前选中的一个胶囊（点击弹窗筛选）；新增分组入口在右上角工具栏
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             val curName = vm.groups.value.firstOrNull { it.first == vm.archiveGroup.value }?.second ?: "全部"
             Box(
@@ -114,13 +118,6 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
                     Spacer(Modifier.width(4.dp))
                     Text("▾", fontSize = 11.sp, color = if (vm.archiveGroup.value == "g_all") Color.White else Color(0xFF888888))
                 }
-            }
-            Spacer(Modifier.weight(1f))
-            // 新增分组加号：暂留原位（用户确认后再定位置）
-            Box(Modifier.size(30.dp).clip(RoundedCornerShape(15.dp)).background(CardColor)
-                .border(1.dp, Color(0xFFD8D8DC), RoundedCornerShape(15.dp))
-                .clickable { addGroupName = ""; showAddGroup = true }, contentAlignment = Alignment.Center) {
-                Text("＋", fontSize = 19.sp, color = Color(0xFF888888))
             }
         }
         Spacer(Modifier.height(12.dp))
