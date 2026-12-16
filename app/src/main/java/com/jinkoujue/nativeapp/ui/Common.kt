@@ -35,17 +35,19 @@ import com.jinkoujue.nativeapp.theme.*
 
 // ---------- 顶部标题栏（web: .topbar 红色 tab 带下划线） ----------
 @Composable
-fun TopTabBar() {
+fun TopTabBar(trailing: (@Composable () -> Unit)? = null) {
     Row(
         Modifier
             .fillMaxWidth()
             .background(CardColor)
-            .padding(start = 20.dp, top = 14.dp, bottom = 10.dp, end = 20.dp)
+            .padding(start = 20.dp, top = 14.dp, bottom = 10.dp, end = 20.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column {
+        Column(Modifier.weight(1f)) {
             Text("花花金口诀", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = RedPrimary)
             Box(Modifier.width(38.dp).height(3.dp).clip(RoundedCornerShape(3.dp)).background(RedPrimary))
         }
+        if (trailing != null) trailing()
     }
 }
 

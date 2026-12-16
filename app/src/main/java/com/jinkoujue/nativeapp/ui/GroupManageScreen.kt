@@ -61,12 +61,13 @@ fun GroupManageScreen(vm: AppViewModel, onBack: () -> Unit) {
             Text("管理您的档案分组，支持排序、编辑和删除操作。", fontSize = 13.sp, color = Muted)
             Spacer(Modifier.height(16.dp))
         }
+        // 列表占据剩余空间并可滚动；底部 ＋ 按钮在文档流中占位，二者不互相遮挡。
         if (custom.isEmpty()) {
-            Box(Modifier.fillMaxSize(), Alignment.Center) {
+            Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
                 Text("暂无分组\n点下方 ＋ 新增", fontSize = 15.sp, color = Color(0xFFB0B0B5))
             }
         } else {
-            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 4.dp)) {
+            LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                 itemsIndexed(custom, key = { _, g -> g.first }) { index, g ->
                     SwipeGroupItem(
                         name = g.second,
@@ -87,16 +88,15 @@ fun GroupManageScreen(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         }
-    }
-
-    // 底部悬浮加号
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 28.dp)
-                .size(56.dp).clip(RoundedCornerShape(28.dp)).background(RedPrimary)
-                .clickable { addText = ""; showAdd = true },
-            contentAlignment = Alignment.Center
-        ) { Text("＋", fontSize = 30.sp, color = Color.White) }
+        // 底部 ＋ 按钮：非圆形（圆角矩形）、文档流占位，永远在最下、不悬浮遮挡列表
+        Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+            Button(
+                onClick = { addText = ""; showAdd = true },
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = RedPrimary)
+            ) { Text("＋ 新增分组", fontSize = 16.sp, color = Color.White) }
+        }
     }
 
     // 新增分组弹窗

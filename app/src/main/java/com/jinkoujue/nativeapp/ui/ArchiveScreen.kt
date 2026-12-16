@@ -66,20 +66,19 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
         .sortedByDescending { if (sortBy == 1) it.time else it.created.toString().padStart(20, '0') }
 
     Column(Modifier.fillMaxSize().background(BgColor)) {
-        TopTabBar()
-        // 顶部右侧：新增分组 / 搜索 / 排序（导入导出已移到设置页）
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.End) {
-            Icon(Icons.Filled.Add, contentDescription = "新增分组", tint = Ink,
-                modifier = Modifier.size(21.dp).clickable { addGroupName = ""; showAddGroup = true })
-            Spacer(Modifier.width(14.dp))
-            Icon(Icons.Filled.Search, contentDescription = "搜索", tint = Ink,
-                modifier = Modifier.size(21.dp).clickable { searchText = query.value; showSearch = true })
-            Spacer(Modifier.width(14.dp))
-            Icon(Icons.Filled.SwapVert, contentDescription = "排序", tint = Ink,
-                modifier = Modifier.size(21.dp).clickable { showSort = true })
-        }
+        // 顶部标题栏右侧三按钮：搜索 / 排序 / 增加分组（导入导出已移到设置页）
+        TopTabBar(trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Search, contentDescription = "搜索", tint = Ink,
+                    modifier = Modifier.size(21.dp).clickable { searchText = query.value; showSearch = true })
+                Spacer(Modifier.width(16.dp))
+                Icon(Icons.Filled.SwapVert, contentDescription = "排序", tint = Ink,
+                    modifier = Modifier.size(21.dp).clickable { showSort = true })
+                Spacer(Modifier.width(16.dp))
+                Icon(Icons.Filled.Add, contentDescription = "增加分组", tint = Ink,
+                    modifier = Modifier.size(21.dp).clickable { addGroupName = ""; showAddGroup = true })
+            }
+        })
         // 分组双交互：横向胶囊快速点选 + 右侧弹窗胶囊查看（与起课页同款缩小尺寸）
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
