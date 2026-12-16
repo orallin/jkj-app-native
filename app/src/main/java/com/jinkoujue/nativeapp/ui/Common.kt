@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Widgets
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -55,8 +56,10 @@ fun AppBottomNav(
     onCalendar: () -> Unit,
     onTool: () -> Unit,
     onArchive: () -> Unit,
+    onSettings: () -> Unit,
     onToolDoubleClick: () -> Unit,
-    onCalendarDoubleClick: () -> Unit
+    onCalendarDoubleClick: () -> Unit,
+    onArchiveDoubleClick: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth().background(CardColor)) {
         // 对齐 web .bottom-nav 的 border-top:1px solid var(--line)
@@ -81,7 +84,8 @@ fun AppBottomNav(
                 modifier = Modifier.weight(1f),
                 onDoubleClick = onToolDoubleClick
             )
-            NavItem("档案", current == "archive", onArchive, Modifier.weight(1f))
+            NavItem("档案", current == "archive", onArchive, Modifier.weight(1f), onDoubleClick = onArchiveDoubleClick)
+            NavItem("设置", current == "settings", onSettings, Modifier.weight(1f))
         }
     }
 }
@@ -111,6 +115,7 @@ private fun NavItem(
         val icon = when (label) {
             "日历" -> Icons.Outlined.CalendarMonth
             "起课" -> Icons.Outlined.Widgets
+            "设置" -> Icons.Outlined.Settings
             else -> Icons.Outlined.Folder
         }
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
@@ -320,26 +325,26 @@ fun GroupBar(groups: List<Pair<String, String>>, selectedId: String, onSelect: (
                 val on = id == selectedId
                 Box(
                     Modifier
-                        .padding(end = 10.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .padding(end = 6.dp)
+                        .clip(RoundedCornerShape(11.dp))
                         .background(if (on) RedPrimary else CardColor)
-                        .border(1.dp, if (on) RedPrimary else Color(0xFFD8D8DC), RoundedCornerShape(14.dp))
+                        .border(1.dp, if (on) RedPrimary else Color(0xFFD8D8DC), RoundedCornerShape(11.dp))
                         .clickable { onSelect(id) }
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
-                    Text(name, fontSize = 13.sp, color = if (on) Color.White else Color(0xFF555555))
+                    Text(name, fontSize = 12.sp, color = if (on) Color.White else Color(0xFF555555))
                 }
             }
         }
         Box(
             Modifier
-                .size(30.dp)
-                .clip(RoundedCornerShape(15.dp))
+                .size(26.dp)
+                .clip(RoundedCornerShape(13.dp))
                 .background(CardColor)
                 .border(1.dp, Color(0xFFD8D8DC), RoundedCornerShape(15.dp))
                 .clickable { onAdd() },
             contentAlignment = Alignment.Center
-        ) { Text("＋", fontSize = 19.sp, color = Color(0xFF888888)) }
+        ) { Text("＋", fontSize = 17.sp, color = Color(0xFF888888)) }
     }
 }
 

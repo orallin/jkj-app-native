@@ -20,8 +20,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val groups = mutableStateOf(loadGroups())
     val groupId = mutableStateOf("g_all")
     val archiveGroup = mutableStateOf("g_all")
-    // 档案排序：0=创建时间（保存时刻，默认）1=排盘时间（起课时刻）；偏好持久化到 SharedPreferences
-    val archiveSort = mutableStateOf(prefs.getInt("archive_sort", 0))
+    val archiveQuery = mutableStateOf("")   // 档案搜索关键词，双击档案页时清空
+    // 档案排序：默认 1=排盘时间（起课时刻）；0=创建时间（保存时刻）。偏好持久化到 SharedPreferences
+    val archiveSort = mutableStateOf(prefs.getInt("archive_sort", 1))
     fun setArchiveSort(v: Int) { archiveSort.value = v; prefs.edit().putInt("archive_sort", v).apply() }
 
     // ---------- 起课表单（web: st） ----------
@@ -80,6 +81,40 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun groupName(id: String): String = groups.value.firstOrNull { it.first == id }?.second ?: "全部"
+
+    /** 重命名分组，并同步已归档档案的组名。返回是否成功（空/超长/重名失败）。 */
+    fun renameGroup(id: String, name: String): Boolean {
+        val clean = name.trim()
+        if (clean.isEmpty() || clean.length > 4) return false
+        if (id == "g_all" || groups.value.none { it.first == id }) return false
+        if (groups.value.any { it.first != id && it.second == clean }) return false
+        groups.value = groups.value.map { if (it.first == id) it.first to clean else it }
+        saveGroups()
+        db.all().filter { it.gid == id }.forEach { db.update(it.copy(gname = clean)) }
+        return true
+    }
+
+    /** 删除分组：仅删分组，组内档案移到「全部」；当前选中分组回退到全部。 */
+    fun deleteGroup(id: String) {
+        if (id == "g_all") return
+        groups.value = groups.value.filter { it.first != id }
+        saveGroups()
+        db.all().filter { it.gid == id }.forEach { db.update(it.copy(gid = "g_all", gname = "全部")) }
+        if (groupId.value == id) groupId.value = "g_all"
+        if (archiveGroup.value == id) archiveGroup.value = "g_all"
+    }
+
+    /** 按给定分组 id 顺序重排（g_all 恒在最前）。 */
+    fun reorderGroups(ids: List<String>) {
+        val all = groups.value
+        val allPair = all.firstOrNull { it.first == "g_all" } ?: ("g_all" to "全部")
+        val map = all.toMap()
+        val ordered = listOf(allPair) + ids.mapNotNull { id -> map[id]?.let { id to it } }
+        groups.value = (ordered + all.filter { it.first != "g_all" && it.first !in ids }).distinctBy { it.first }
+        saveGroups()
+    }
+
+    fun archiveCount(): Int = db.all().size
 
     private fun loadGroups(): List<Pair<String, String>> {
         val s = prefs.getString("groups", "") ?: ""

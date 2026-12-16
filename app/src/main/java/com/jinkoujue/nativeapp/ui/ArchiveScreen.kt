@@ -1,12 +1,12 @@
 package com.jinkoujue.nativeapp.ui
 
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jinkoujue.nativeapp.data.Archive
-import com.jinkoujue.nativeapp.data.ArchiveTransfer
 import com.jinkoujue.nativeapp.theme.*
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -47,80 +46,71 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
     var editTarget by remember { mutableStateOf<Archive?>(null) }
     var deleteTarget by remember { mutableStateOf<Archive?>(null) }
     var editText by remember { mutableStateOf("") }
-    var showTransfer by remember { mutableStateOf(false) }
     var showAddGroup by remember { mutableStateOf(false) }          // 档案页新增分组弹窗
     var addGroupName by remember { mutableStateOf("") }
     var moveTarget by remember { mutableStateOf<Archive?>(null) }   // 单个档案移到分组
     var showGroupPick by remember { mutableStateOf(false) }         // 分组筛选弹窗
     var showSearch by remember { mutableStateOf(false) }            // 搜索弹窗
-    var query by remember { mutableStateOf("") }                    // 搜索关键词
     var searchText by remember { mutableStateOf("") }               // 搜索输入框
     var showSort by remember { mutableStateOf(false) }              // 排序弹窗
+    val query = vm.archiveQuery                                     // 搜索关键词（提到 VM，双击档案页可清空）
     var sortBy by remember { mutableIntStateOf(vm.archiveSort.value) } // 0=创建时间 1=排盘时间
 
     LaunchedEffect(refreshTick) { archives = vm.db.all() }
 
-    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        try {
-            val text = ArchiveTransfer.readFromUri(ctx, uri)
-            val list = ArchiveTransfer.parseImport(text)
-            val n = vm.db.importAll(list)
-            refreshTick++
-            Toast.makeText(ctx, "已导入 $n 条档案", Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            Toast.makeText(ctx, "导入失败：${e.message}", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    fun doExport() {
-        if (archives.isEmpty()) { Toast.makeText(ctx, "暂无档案可导出", Toast.LENGTH_SHORT).show(); return }
-        val name = ArchiveTransfer.fileName()
-        val uri = ArchiveTransfer.writeToDownloads(ctx, name, ArchiveTransfer.exportJson(archives))
-        Toast.makeText(ctx, if (uri != null) "已导出到下载目录：$name" else "导出失败", Toast.LENGTH_LONG).show()
-    }
-
     // 筛选（分组 + 搜索）与排序（创建时间 / 排盘时间，均倒序）
     val shown = archives.filter { vm.archiveGroup.value == "g_all" || it.gid == vm.archiveGroup.value }
-        .let { if (query.isNotEmpty()) it.filter { a ->
-            (a.question + " " + a.gname + " " + a.keText + " " + a.time).contains(query, ignoreCase = true)
+        .let { if (query.value.isNotEmpty()) it.filter { a ->
+            (a.question + " " + a.gname + " " + a.keText + " " + a.time).contains(query.value, ignoreCase = true)
         } else it }
         .sortedByDescending { if (sortBy == 1) it.time else it.created.toString().padStart(20, '0') }
 
     Column(Modifier.fillMaxSize().background(BgColor)) {
         TopTabBar()
-        // 计数 + 搜索 / 排序 / 导入导出
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("共 ${shown.size} 条" + if (query.isNotEmpty()) "（搜索）" else "", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
+        // 顶部右侧：新增分组 / 搜索 / 排序（导入导出已移到设置页）
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End) {
             Icon(Icons.Filled.Add, contentDescription = "新增分组", tint = Ink,
                 modifier = Modifier.size(21.dp).clickable { addGroupName = ""; showAddGroup = true })
             Spacer(Modifier.width(14.dp))
             Icon(Icons.Filled.Search, contentDescription = "搜索", tint = Ink,
-                modifier = Modifier.size(21.dp).clickable { searchText = query; showSearch = true })
+                modifier = Modifier.size(21.dp).clickable { searchText = query.value; showSearch = true })
             Spacer(Modifier.width(14.dp))
             Icon(Icons.Filled.SwapVert, contentDescription = "排序", tint = Ink,
                 modifier = Modifier.size(21.dp).clickable { showSort = true })
-            Spacer(Modifier.width(14.dp))
-            Text("导入/导出 ▾", fontSize = 13.sp, color = RedPrimary, modifier = Modifier.clickable { showTransfer = true })
         }
-        // 分组条：只显示当前选中的一个胶囊（点击弹窗筛选）；新增分组入口在右上角工具栏
-        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        // 分组双交互：横向胶囊快速点选 + 右侧弹窗胶囊查看（与起课页同款缩小尺寸）
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
+                vm.groups.value.forEach { (gid, name) ->
+                    val on = gid == vm.archiveGroup.value
+                    Box(
+                        Modifier.padding(end = 6.dp)
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(if (on) RedPrimary else CardColor)
+                            .border(1.dp, if (on) RedPrimary else Color(0xFFD8D8DC), RoundedCornerShape(11.dp))
+                            .clickable { vm.archiveGroup.value = gid }
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) { Text(name, fontSize = 12.sp, color = if (on) Color.White else Color(0xFF555555)) }
+                }
+            }
             val curName = vm.groups.value.firstOrNull { it.first == vm.archiveGroup.value }?.second ?: "全部"
             Box(
-                Modifier.clip(RoundedCornerShape(12.dp))
-                    .background(if (vm.archiveGroup.value == "g_all") RedPrimary else CardColor)
-                    .border(1.dp, if (vm.archiveGroup.value == "g_all") RedPrimary else Color(0xFFD8D8DC), RoundedCornerShape(12.dp))
+                Modifier.padding(start = 6.dp).clip(RoundedCornerShape(11.dp))
+                    .background(CardColor)
+                    .border(1.dp, Color(0xFFD8D8DC), RoundedCornerShape(11.dp))
                     .clickable { showGroupPick = true }
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(curName, fontSize = 13.sp, color = if (vm.archiveGroup.value == "g_all") Color.White else Color(0xFF555555))
-                    Spacer(Modifier.width(4.dp))
-                    Text("▾", fontSize = 11.sp, color = if (vm.archiveGroup.value == "g_all") Color.White else Color(0xFF888888))
+                    Text(curName, fontSize = 12.sp, color = Color(0xFF555555))
+                    Spacer(Modifier.width(3.dp))
+                    Text("▾", fontSize = 11.sp, color = Color(0xFF888888))
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
 
         if (shown.isEmpty()) {
             Box(Modifier.fillMaxSize(), Alignment.Center) {
@@ -173,20 +163,6 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
                     refreshTick++
                     Toast.makeText(ctx, "已删除", Toast.LENGTH_SHORT).show()
                 }
-            }
-        }
-    }
-    // 导入/导出弹窗
-    if (showTransfer) {
-        CenterDialog("档案迁移", onDismiss = { showTransfer = false }) {
-            Text("导出 JSON 到下载目录，可在新机导入；App 数据也会随换机助手/系统备份自动迁移。",
-                fontSize = 13.sp, color = Muted)
-            Spacer(Modifier.height(20.dp))
-            Button(onClick = { doExport(); showTransfer = false }, Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = RedPrimary)) { Text("导出档案") }
-            Spacer(Modifier.height(10.dp))
-            OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json")); showTransfer = false }, Modifier.fillMaxWidth()) {
-                Text("导入档案", color = RedPrimary)
             }
         }
     }
@@ -277,7 +253,7 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IosButton("取消", RedPrimary, false, Modifier.weight(1f)) { showSearch = false }
                 IosButton("搜索", RedPrimary, true, Modifier.weight(1f)) {
-                    query = searchText.trim()
+                    query.value = searchText.trim()
                     showSearch = false
                 }
             }
@@ -375,7 +351,8 @@ private fun SwipeArchiveItem(
                 .padding(14.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(archive.question.ifEmpty { "（未填写占问）" }, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                // 需求4：占问不加粗
+                Text(archive.question.ifEmpty { "（未填写占问）" }, fontSize = 15.sp,
                     color = Ink, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(8.dp))
                 // 分组标签：点击切换分组（带 ▾）。底层卡片有拖拽手势，这里加 clickable 须掐断点击冒泡由 Compose 的 clickable 消费。
