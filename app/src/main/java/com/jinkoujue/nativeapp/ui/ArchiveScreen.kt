@@ -17,6 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -48,6 +50,12 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
     var showAddGroup by remember { mutableStateOf(false) }          // 档案页新增分组弹窗
     var addGroupName by remember { mutableStateOf("") }
     var moveTarget by remember { mutableStateOf<Archive?>(null) }   // 单个档案移到分组
+    var showGroupPick by remember { mutableStateOf(false) }         // 分组筛选弹窗
+    var showSearch by remember { mutableStateOf(false) }            // 搜索弹窗
+    var query by remember { mutableStateOf("") }                    // 搜索关键词
+    var searchText by remember { mutableStateOf("") }               // 搜索输入框
+    var showSort by remember { mutableStateOf(false) }              // 排序弹窗
+    var sortBy by remember { mutableIntStateOf(vm.archiveSort) }    // 0=创建时间 1=排盘时间
 
     LaunchedEffect(refreshTick) { archives = vm.db.all() }
 
@@ -71,22 +79,52 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
         Toast.makeText(ctx, if (uri != null) "已导出到下载目录：$name" else "导出失败", Toast.LENGTH_LONG).show()
     }
 
+    // 筛选（分组 + 搜索）与排序（创建时间 / 排盘时间，均倒序）
+    val shown = archives.filter { vm.archiveGroup.value == "g_all" || it.gid == vm.archiveGroup.value }
+        .let { if (query.isNotEmpty()) it.filter { a ->
+            (a.question + " " + a.gname + " " + a.keText + " " + a.time).contains(query, ignoreCase = true)
+        } else it }
+        .sortedByDescending { if (sortBy == 1) it.time else it.created.toString().padStart(20, '0') }
+
     Column(Modifier.fillMaxSize().background(BgColor)) {
         TopTabBar()
-        // 计数（右对齐）+ 导入导出
+        // 计数 + 搜索 / 排序 / 导入导出
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            val shown = archives.filter { vm.archiveGroup.value == "g_all" || it.gid == vm.archiveGroup.value }
-            Text("共 ${shown.size} 条", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
+            Text("共 ${shown.size} 条" + if (query.isNotEmpty()) "（搜索）" else "", fontSize = 14.sp, color = Muted, modifier = Modifier.weight(1f))
+            Icon(Icons.Filled.Search, contentDescription = "搜索", tint = Ink,
+                modifier = Modifier.size(21.dp).clickable { searchText = query; showSearch = true })
+            Spacer(Modifier.width(14.dp))
+            Icon(Icons.Filled.SwapVert, contentDescription = "排序", tint = Ink,
+                modifier = Modifier.size(21.dp).clickable { showSort = true })
+            Spacer(Modifier.width(14.dp))
             Text("导入/导出 ▾", fontSize = 13.sp, color = RedPrimary, modifier = Modifier.clickable { showTransfer = true })
         }
-        // 分组横条（加号：新增分组，与起课页一致）
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            GroupBar(vm.groups.value, vm.archiveGroup.value,
-                onSelect = { vm.archiveGroup.value = it },
-                onAdd = { addGroupName = ""; showAddGroup = true })
+        // 分组条：只显示当前选中的一个胶囊（点击弹窗筛选），加号保留新增分组（位置待用户确认）
+        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            val curName = vm.groups.value.firstOrNull { it.first == vm.archiveGroup.value }?.second ?: "全部"
+            Box(
+                Modifier.clip(RoundedCornerShape(12.dp))
+                    .background(if (vm.archiveGroup.value == "g_all") RedPrimary else CardColor)
+                    .border(1.dp, if (vm.archiveGroup.value == "g_all") RedPrimary else Color(0xFFD8D8DC), RoundedCornerShape(12.dp))
+                    .clickable { showGroupPick = true }
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(curName, fontSize = 13.sp, color = if (vm.archiveGroup.value == "g_all") Color.White else Color(0xFF555555))
+                    Spacer(Modifier.width(4.dp))
+                    Text("▾", fontSize = 11.sp, color = if (vm.archiveGroup.value == "g_all") Color.White else Color(0xFF888888))
+                }
+            }
+            Spacer(Modifier.weight(1f))
+            // 新增分组加号：暂留原位（用户确认后再定位置）
+            Box(Modifier.size(30.dp).clip(RoundedCornerShape(15.dp)).background(CardColor)
+                .border(1.dp, Color(0xFFD8D8DC), RoundedCornerShape(15.dp))
+                .clickable { addGroupName = ""; showAddGroup = true }, contentAlignment = Alignment.Center) {
+                Text("＋", fontSize = 19.sp, color = Color(0xFF888888))
+            }
         }
+        Spacer(Modifier.height(12.dp))
 
-        val shown = archives.filter { vm.archiveGroup.value == "g_all" || it.gid == vm.archiveGroup.value }
         if (shown.isEmpty()) {
             Box(Modifier.fillMaxSize(), Alignment.Center) {
                 Text("暂无课式\n排盘后点击「保存」即可归档", fontSize = 15.sp, color = Color(0xFFB0B0B5), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -202,6 +240,77 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
                             color = if (on) Color.White else Color(0xFF555555))
                     }
                 }
+            }
+        }
+    }
+    // 分组筛选弹窗：列出全部分组，点选后筛选（与混合版「选择分组」一致）
+    if (showGroupPick) {
+        CenterDialog("选择分组", onDismiss = { showGroupPick = false }) {
+            FlowRow {
+                vm.groups.value.forEach { (id, name) ->
+                    val on = vm.archiveGroup.value == id
+                    Box(
+                        Modifier
+                            .padding(end = 10.dp, bottom = 10.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(if (on) RedPrimary else CardColor)
+                            .border(1.dp, if (on) RedPrimary else Color(0xFFD8D8DC), RoundedCornerShape(18.dp))
+                            .clickable {
+                                vm.archiveGroup.value = id
+                                showGroupPick = false
+                            }
+                            .padding(horizontal = 16.dp, vertical = 9.dp)
+                    ) {
+                        Text(name + if (on) " ✓" else "", fontSize = 14.sp,
+                            color = if (on) Color.White else Color(0xFF555555))
+                    }
+                }
+            }
+        }
+    }
+    // 搜索弹窗：占位符「请输入搜索内容」，带搜索键
+    if (showSearch) {
+        IosDialog(title = "搜索档案", onDismiss = { showSearch = false }) {
+            OutlinedTextField(
+                value = searchText, onValueChange = { searchText = it },
+                modifier = Modifier.fillMaxWidth(), singleLine = true, maxLines = 1,
+                placeholder = { Text("请输入搜索内容", color = Color(0xFFB0B0B5)) }
+            )
+            Spacer(Modifier.height(20.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IosButton("取消", RedPrimary, false, Modifier.weight(1f)) { showSearch = false }
+                IosButton("搜索", RedPrimary, true, Modifier.weight(1f)) {
+                    query = searchText.trim()
+                    showSearch = false
+                }
+            }
+        }
+    }
+    // 排序弹窗：当前项提示 + 「创建时间」「排盘时间」，选择即保存偏好
+    if (showSort) {
+        IosDialog(title = "档案排序", onDismiss = { showSort = false }) {
+            Text("当前：" + if (sortBy == 1) "排盘时间" else "创建时间",
+                fontSize = 13.sp, color = Muted, modifier = Modifier.padding(bottom = 10.dp))
+            listOf(0 to "创建时间", 1 to "排盘时间").forEach { (v, label) ->
+                val on = sortBy == v
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (on) RedSoft else CardColor)
+                        .border(1.dp, if (on) RedPrimary else LineColor, RoundedCornerShape(12.dp))
+                        .clickable {
+                            sortBy = v
+                            vm.setArchiveSort(v)
+                            showSort = false
+                        }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(label, fontSize = 15.sp, color = if (on) RedPrimary else Ink,
+                        modifier = Modifier.weight(1f))
+                    if (on) Text("✓", fontSize = 15.sp, color = RedPrimary)
+                }
+                Spacer(Modifier.height(8.dp))
             }
         }
     }

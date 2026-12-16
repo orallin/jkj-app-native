@@ -20,6 +20,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val groups = mutableStateOf(loadGroups())
     val groupId = mutableStateOf("g_all")
     val archiveGroup = mutableStateOf("g_all")
+    // 档案排序：0=创建时间（保存时刻，默认）1=排盘时间（起课时刻）；偏好持久化到 SharedPreferences
+    val archiveSort = mutableStateOf(prefs.getInt("archive_sort", 0))
+    fun setArchiveSort(v: Int) { archiveSort.value = v; prefs.edit().putInt("archive_sort", v).apply() }
 
     // ---------- 起课表单（web: st） ----------
     val question = mutableStateOf("")

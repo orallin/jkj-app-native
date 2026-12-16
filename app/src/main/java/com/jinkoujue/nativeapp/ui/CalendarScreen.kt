@@ -254,13 +254,15 @@ fun CalendarScreen(resetKey: Int = 0) {
             }
             Spacer(Modifier.height(12.dp))
 
+            // 时辰栏固定为子→子（早子到晚子）13 格，顺序不随选择变化；当前时辰红框
             val curZhi = CAL_ZHI[((selected.h + 1) / 2) % 12]
             val curIdx = CAL_ZHI.indexOf(curZhi)
+            val onIdx = if (selected.h == 23) 12 else curIdx // 23 点为晚子，高亮第 13 格
             val startGan = CAL_DAY_START[lunar.getDayGan()] ?: 0
             val hourCells = (0 until 13).map { i ->
-                val z = CAL_ZHI[(curIdx - 1 + i + 12) % 12]
+                val z = CAL_ZHI[i % 12]
                 val gan = "甲乙丙丁戊己庚辛壬癸"[(startGan + CAL_ZHI.indexOf(z)) % 10].toString()
-                Triple(gan, z, i == 1)
+                Triple(gan, z, i == onIdx)
             }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(CardColor)
                 .border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(horizontal = 6.dp, vertical = 4.dp)) {
