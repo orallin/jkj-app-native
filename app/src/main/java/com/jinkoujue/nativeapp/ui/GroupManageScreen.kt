@@ -5,7 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -27,6 +27,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jinkoujue.nativeapp.theme.*
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+private data class ReorderDrag(val index: Int, val dy: Float)
 
 /**
  * 档案分组管理页：我的分组列表，支持拖拽排序、左划编辑/删除（仅删分组不删档案）、底部＋新增。
@@ -41,10 +45,14 @@ fun GroupManageScreen(vm: AppViewModel, onBack: () -> Unit) {
     var showAdd by remember { mutableStateOf(false) }
     var addText by remember { mutableStateOf("") }
     var reorderTick by remember { mutableIntStateOf(0) }
+    var dragState by remember { mutableStateOf<ReorderDrag?>(null) }
 
     val custom by remember(vm.groups.value, reorderTick) {
         mutableStateOf(vm.groups.value.filter { it.first != "g_all" })
     }
+    // 行高用于把纵向拖动像素换算成移动的位数；与列表项尺寸保持一致。
+    val density = LocalDensity.current
+    val rowHeightPx = with(density) { 64.dp.toPx() }
 
     Column(Modifier.fillMaxSize().background(BgColor)) {
         // 顶部返回 + 居中标题
@@ -69,29 +77,36 @@ fun GroupManageScreen(vm: AppViewModel, onBack: () -> Unit) {
                 itemsIndexed(custom, key = { _, g -> g.first }) { index, g ->
                     SwipeGroupItem(
                         name = g.second,
-                        canUp = index > 0,
-                        canDown = index < custom.size - 1,
                         onEdit = { editTarget = g; editText = g.second },
                         onDelete = { deleteTarget = g },
-                        onMove = { dir ->
-                            val ids = custom.map { it.first }.toMutableList()
-                            val j = index + dir
-                            if (j in ids.indices) {
-                                java.util.Collections.swap(ids, index, j)
-                                vm.reorderGroups(ids)
-                                reorderTick++
+                        dragOffset = if (dragState?.index == index) (dragState?.dy ?: 0f) else 0f,
+                        onReorderDrag = { dy -> dragState = ReorderDrag(index, dy) },
+                        onReorderEnd = {
+                            val ds = dragState
+                            dragState = null
+                            if (ds != null) {
+                                val shift = (ds.dy / rowHeightPx).roundToInt()
+                                val target = (index + shift).coerceIn(custom.indices)
+                                if (target != index) {
+                                    val ids = custom.map { it.first }.toMutableList()
+                                    val moving = ids.removeAt(index)
+                                    ids.add(target, moving)
+                                    vm.reorderGroups(ids)
+                                    reorderTick++
+                                }
                             }
                         }
                     )
                 }
             }
         }
-        // 底部 ＋ 按钮：圆角方形（非圆形）、居中、文档流占位，永远在最下、不悬浮遮挡列表
+        // 底部 ＋ 按钮：圆角方形（非圆形、且圆角较大）、居中、文档流占位，永远在最下、不悬浮遮挡列表。
+        // 尺寸/圆角按宜忌标签 28.dp/12.dp 的 2 倍放大：56.dp/24.dp。
         Box(Modifier.fillMaxWidth().padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
             Button(
                 onClick = { addText = ""; showAdd = true },
                 modifier = Modifier.size(56.dp),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(24.dp),
                 contentPadding = PaddingValues(0.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = RedPrimary)
             ) { Text("＋", fontSize = 30.sp, color = Color.White) }
@@ -175,10 +190,15 @@ private fun GmButtons(onCancel: () -> Unit, onOk: () -> Unit) {
 
 @Composable
 private fun SwipeGroupItem(
-    name: String, canUp: Boolean, canDown: Boolean,
-    onEdit: () -> Unit, onDelete: () -> Unit, onMove: (Int) -> Unit
+    name: String,
+    onEdit: () -> Unit, onDelete: () -> Unit,
+    dragOffset: Float,
+    onReorderDrag: (Float) -> Unit,
+    onReorderEnd: () -> Unit
 ) {
     var offset by remember { mutableFloatStateOf(0f) }
+    var vertical by remember { mutableFloatStateOf(0f) }
+    var mode by remember { mutableIntStateOf(0) } // 0 未判定，1 横向左滑，2 纵向拖动排序
     val animated by animateFloatAsState(targetValue = offset)
     val density = LocalDensity.current
     val actionsPx = with(density) { 128.dp.toPx() }
@@ -196,26 +216,54 @@ private fun SwipeGroupItem(
                 Icon(Icons.Filled.Delete, contentDescription = "删除", tint = Color.White, modifier = Modifier.size(24.dp))
             }
         }
-        Column(Modifier.fillMaxWidth().graphicsLayer { translationX = animated }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onHorizontalDrag = { _, dx -> offset = (offset + dx).coerceIn(-actionsPx, 0f) },
-                    onDragEnd = { offset = if (offset < -actionsPx * 0.42f) -actionsPx else 0f }
-                )
+        Column(Modifier.fillMaxWidth().graphicsLayer {
+            translationX = animated
+            translationY = dragOffset
+        }.pointerInput(Unit) {
+            var totalX = 0f
+            var totalY = 0f
+            val finish = {
+                when (mode) {
+                    1 -> offset = if (offset < -actionsPx * 0.42f) -actionsPx else 0f
+                    2 -> { onReorderEnd(); vertical = 0f }
+                }
+                mode = 0
             }
-            .clip(RoundedCornerShape(14.dp)).background(CardColor)
+            detectDragGestures(
+                onDragStart = {
+                    mode = 0
+                    totalX = 0f
+                    totalY = 0f
+                    vertical = 0f
+                },
+                onDrag = { change, dragAmount ->
+                    totalX += dragAmount.x
+                    totalY += dragAmount.y
+                    if (mode == 0 && (abs(totalX) > 8f || abs(totalY) > 8f)) {
+                        mode = if (abs(totalX) > abs(totalY)) 1 else 2
+                    }
+                    when (mode) {
+                        1 -> {
+                            change.consume()
+                            offset = (offset + dragAmount.x).coerceIn(-actionsPx, 0f)
+                        }
+                        2 -> {
+                            change.consume()
+                            vertical += dragAmount.y
+                            onReorderDrag(vertical)
+                        }
+                    }
+                },
+                onDragEnd = { finish() },
+                onDragCancel = { finish() }
+            )
+        }.clip(RoundedCornerShape(14.dp)).background(CardColor)
             .border(1.dp, LineColor, RoundedCornerShape(14.dp))
             .padding(horizontal = 16.dp, vertical = 16.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(name, fontSize = 16.sp, color = Ink, modifier = Modifier.weight(1f))
-                // 拖拽手柄：上/下移动排序（拖动时按方向挪一位）
-                Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("▲", fontSize = 11.sp, color = if (canUp) Color(0xFF9A9AA0) else Color(0xFFD8D8DC),
-                        modifier = Modifier.clickable(enabled = canUp) { onMove(-1) })
-                    Text("⠿", fontSize = 16.sp, color = Color(0xFFB0B0B5))
-                    Text("▼", fontSize = 11.sp, color = if (canDown) Color(0xFF9A9AA0) else Color(0xFFD8D8DC),
-                        modifier = Modifier.clickable(enabled = canDown) { onMove(1) })
-                }
+                // 拖动排序手柄：纵向拖动整行重排，横向拖动仍是左滑编辑/删除
+                Text("⠿", fontSize = 20.sp, color = Color(0xFFB0B0B5), modifier = Modifier.padding(start = 8.dp))
             }
         }
     }
