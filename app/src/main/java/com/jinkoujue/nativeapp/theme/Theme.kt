@@ -1,8 +1,10 @@
 package com.jinkoujue.nativeapp.theme
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
 // 与 web 版 style.css 的 CSS 变量严格一致
@@ -38,5 +40,9 @@ private val LightColors = lightColorScheme(
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
     // 固定浅色，与 web 版视觉一致（web 不跟随系统深色）
-    MaterialTheme(colorScheme = LightColors, content = content)
+    // LocalIndication 置 null：全局关掉 Material3 默认的按压涟漪（点击时按钮背景泛灰再消失的诡异效果），
+    // 覆盖 Button / IconButton / TextButton / clickable 等所有走 LocalIndication 的组件。
+    CompositionLocalProvider(LocalIndication provides null) {
+        MaterialTheme(colorScheme = LightColors, content = content)
+    }
 }
