@@ -23,6 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -338,11 +341,12 @@ private fun YjRow(label: String, color: Color, body: String, extraLabel: String,
         Column {
             Text(body, fontSize = 15.sp, color = Ink, lineHeight = 24.sp)
             if (extra.isNotEmpty()) {
-                Row {
-                    Text(extraLabel, fontSize = 14.sp, color = Color(0xFF999999))
-                    Spacer(Modifier.width(8.dp))
-                    Text(extra, fontSize = 14.sp, color = Color(0xFF777777))
-                }
+                // 标签与内容拼成同一段文本，换行后回到段首（与标签左边缘对齐），而非内容起点
+                Text(buildAnnotatedString {
+                    withStyle(SpanStyle(color = Color(0xFF999999))) { append(extraLabel) }
+                    append("\u00A0\u00A0") // 两个不换行空格，等同原 8dp 间距且不被折行
+                    withStyle(SpanStyle(color = Color(0xFF777777))) { append(extra) }
+                }, fontSize = 14.sp)
             }
         }
     }
