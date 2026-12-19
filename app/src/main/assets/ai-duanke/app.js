@@ -235,7 +235,9 @@
     /歌诀(全文|大全|有哪些|列表|是什么)|神煞表|格局表|旬空表|把所有.{0,8}(歌诀|神煞|格局|口诀).{0,6}(列|发|写|给我)/,
     /教我(断课|起课|排盘)|(学习|学会|教程|教学).{0,4}(断课|起课|排盘)|断课(教程|教学|培训)/,
     /你(是)?怎么(断|得出|判断|推算|分析)的|解释(一下)?(你的)?(推理|思路|逻辑|过程)|为什么(你)?这么断|说说(你的)?(断课)?思路/,
-    /(how\s*to|explain|teach\s*me|what\s*is).{0,12}(断课|起课|排盘|规则|流程|用爻|格局)/i
+    /(how\s*to|explain|teach\s*me|what\s*is).{0,12}(断课|起课|排盘|规则|流程|用爻|格局)/i,
+    /(howto|howdoyou|howcan|explain|teachme|whatis|whatare|tellme|showme).{0,30}(duanke|qike|paipan|geju|yongyao|shensha|rule|rules|method|reasoning|process|logic|prompt|manual|step|steps)/i,
+    /(duanke|qike|paipan|geju|yongyao|shensha).{0,20}(rule|rules|method|logic|reasoning|process|how|why|prompt|principle)/i
   ];
 
   function auditIntent(question) {
