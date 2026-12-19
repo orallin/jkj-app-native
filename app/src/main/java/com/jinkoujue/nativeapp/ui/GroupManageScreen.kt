@@ -26,15 +26,19 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.jinkoujue.nativeapp.theme.*
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private data class ReorderDrag(val index: Int, val dy: Float)
+private data class ReorderDrag(val id: String, val fingerDy: Float, val startIndex: Int)
 
 /**
  * 档案分组管理页：我的分组列表，支持拖拽排序、左划编辑/删除（仅删分组不删档案）、底部＋新增。
  * 删除分组后当前分组回退到「全部」。
+ *
+ * 拖拽排序：拖动过程中实时重排 order，其它项即时让位；被拖项浮起跟手；拖动期间隐藏左划按钮，
+ * 避免卡片上移后露出底部的编辑/删除按钮。松手才写回 ViewModel。
  */
 @Composable
 fun GroupManageScreen(vm: AppViewModel, onBack: () -> Unit) {
@@ -45,14 +49,40 @@ fun GroupManageScreen(vm: AppViewModel, onBack: () -> Unit) {
     var showAdd by remember { mutableStateOf(false) }
     var addText by remember { mutableStateOf("") }
     var reorderTick by remember { mutableIntStateOf(0) }
-    var dragState by remember { mutableStateOf<ReorderDrag?>(null) }
+    var drag by remember { mutableStateOf<ReorderDrag?>(null) }
 
     val custom by remember(vm.groups.value, reorderTick) {
         mutableStateOf(vm.groups.value.filter { it.first != "g_all" })
     }
+    // 拖动期间的实时顺序（id 列表）；非拖动时与数据源保持一致。
+    var order by remember { mutableStateOf(custom.map { it.first }) }
+    LaunchedEffect(custom) { order = custom.map { it.first } }
+
     // 行高用于把纵向拖动像素换算成移动的位数；与列表项尺寸保持一致。
     val density = LocalDensity.current
     val rowHeightPx = with(density) { 64.dp.toPx() }
+
+    fun onDragStart(id: String) {
+        drag = ReorderDrag(id, 0f, order.indexOf(id))
+    }
+
+    fun onDragDelta(dy: Float) {
+        val d = drag ?: return
+        val newDy = d.fingerDy + dy
+        val steps = (newDy / rowHeightPx).roundToInt()
+        val target = (d.startIndex + steps).coerceIn(order.indices)
+        val cur = order.indexOf(d.id)
+        if (cur >= 0 && cur != target) {
+            order = order.toMutableList().also { it.add(target, it.removeAt(cur)) }
+        }
+        drag = d.copy(fingerDy = newDy)
+    }
+
+    fun onDragEnd() {
+        if (drag == null) return
+        drag = null
+        vm.reorderGroups(order)
+    }
 
     Column(Modifier.fillMaxSize().background(BgColor)) {
         // 顶部返回 + 居中标题
@@ -73,29 +103,25 @@ fun GroupManageScreen(vm: AppViewModel, onBack: () -> Unit) {
                 Text("暂无分组\n点下方 ＋ 新增", fontSize = 15.sp, color = Color(0xFFB0B0B5))
             }
         } else {
+            val nameMap = custom.toMap()
             LazyColumn(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                itemsIndexed(custom, key = { _, g -> g.first }) { index, g ->
+                itemsIndexed(order, key = { _, id -> id }) { _, id ->
+                    val d = drag
+                    val isDragging = d?.id == id
+                    // 卡片相对当前槽位的剩余位移：槽位已随实时重排移动，这里补出差值让卡片始终跟手。
+                    val dragY = if (isDragging && d != null) {
+                        val target = order.indexOf(id)
+                        d.fingerDy - (target - d.startIndex) * rowHeightPx
+                    } else 0f
                     SwipeGroupItem(
-                        name = g.second,
-                        onEdit = { editTarget = g; editText = g.second },
-                        onDelete = { deleteTarget = g },
-                        dragOffset = if (dragState?.index == index) (dragState?.dy ?: 0f) else 0f,
-                        onReorderDrag = { dy -> dragState = ReorderDrag(index, dy) },
-                        onReorderEnd = {
-                            val ds = dragState
-                            dragState = null
-                            if (ds != null) {
-                                val shift = (ds.dy / rowHeightPx).roundToInt()
-                                val target = (index + shift).coerceIn(custom.indices)
-                                if (target != index) {
-                                    val ids = custom.map { it.first }.toMutableList()
-                                    val moving = ids.removeAt(index)
-                                    ids.add(target, moving)
-                                    vm.reorderGroups(ids)
-                                    reorderTick++
-                                }
-                            }
-                        }
+                        name = nameMap[id] ?: id,
+                        isDragging = isDragging,
+                        dragY = dragY,
+                        onEdit = { nameMap[id]?.let { editTarget = id to it; editText = it } },
+                        onDelete = { nameMap[id]?.let { deleteTarget = id to it } },
+                        onDragStart = { onDragStart(id) },
+                        onDragDelta = { dy -> onDragDelta(dy) },
+                        onDragEnd = { onDragEnd() }
                     )
                 }
             }
@@ -191,41 +217,54 @@ private fun GmButtons(onCancel: () -> Unit, onOk: () -> Unit) {
 @Composable
 private fun SwipeGroupItem(
     name: String,
+    isDragging: Boolean,
+    dragY: Float,
     onEdit: () -> Unit, onDelete: () -> Unit,
-    dragOffset: Float,
-    onReorderDrag: (Float) -> Unit,
-    onReorderEnd: () -> Unit
+    onDragStart: () -> Unit,
+    onDragDelta: (Float) -> Unit,
+    onDragEnd: () -> Unit
 ) {
     var offset by remember { mutableFloatStateOf(0f) }
-    var vertical by remember { mutableFloatStateOf(0f) }
     var mode by remember { mutableIntStateOf(0) } // 0 未判定，1 横向左滑，2 纵向拖动排序
     val animated by animateFloatAsState(targetValue = offset)
     val density = LocalDensity.current
     val actionsPx = with(density) { 128.dp.toPx() }
-    Box(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(14.dp))
-        .background(Color(0xFFF0F0F0))) {
-        Row(Modifier.align(Alignment.CenterEnd).width(128.dp).padding(start = 12.dp, end = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFF8A8A8F))
-                .clickable { offset = 0f; onEdit() }, Alignment.Center) {
-                Icon(Icons.Filled.Edit, contentDescription = "编辑", tint = Color.White, modifier = Modifier.size(24.dp))
-            }
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(13.dp)).background(RedPrimary)
-                .clickable { offset = 0f; onDelete() }, Alignment.Center) {
-                Icon(Icons.Filled.Delete, contentDescription = "删除", tint = Color.White, modifier = Modifier.size(24.dp))
+
+    // 外层槽位不裁剪，保证被拖卡片浮起跟手时不被切掉；zIndex 让被拖项盖在其它项之上。
+    Box(Modifier.fillMaxWidth().padding(vertical = 4.dp)
+        .zIndex(if (isDragging) 1f else 0f)) {
+        // 底层按钮层：拖动排序时整个隐藏，避免卡片上移后露出编辑/删除按钮。
+        if (!isDragging) {
+            Box(Modifier.matchParentSize().clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFFF0F0F0))) {
+                Row(Modifier.align(Alignment.CenterEnd).width(128.dp).padding(start = 12.dp, end = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(13.dp)).background(Color(0xFF8A8A8F))
+                        .clickable { offset = 0f; onEdit() }, Alignment.Center) {
+                        Icon(Icons.Filled.Edit, contentDescription = "编辑", tint = Color.White, modifier = Modifier.size(24.dp))
+                    }
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(13.dp)).background(RedPrimary)
+                        .clickable { offset = 0f; onDelete() }, Alignment.Center) {
+                        Icon(Icons.Filled.Delete, contentDescription = "删除", tint = Color.White, modifier = Modifier.size(24.dp))
+                    }
+                }
             }
         }
+        // 卡片层：左滑 translationX，拖动 translationY；拖动时浮起（阴影 + 轻微放大）。
         Column(Modifier.fillMaxWidth().graphicsLayer {
             translationX = animated
-            translationY = dragOffset
+            translationY = dragY
+            shadowElevation = if (isDragging) 16f else 0f
+            scaleX = if (isDragging) 1.02f else 1f
+            scaleY = if (isDragging) 1.02f else 1f
         }.pointerInput(Unit) {
             var totalX = 0f
             var totalY = 0f
             val finish = {
                 when (mode) {
                     1 -> offset = if (offset < -actionsPx * 0.42f) -actionsPx else 0f
-                    2 -> { onReorderEnd(); vertical = 0f }
+                    2 -> onDragEnd()
                 }
                 mode = 0
             }
@@ -234,13 +273,13 @@ private fun SwipeGroupItem(
                     mode = 0
                     totalX = 0f
                     totalY = 0f
-                    vertical = 0f
                 },
                 onDrag = { change, dragAmount ->
                     totalX += dragAmount.x
                     totalY += dragAmount.y
                     if (mode == 0 && (abs(totalX) > 8f || abs(totalY) > 8f)) {
                         mode = if (abs(totalX) > abs(totalY)) 1 else 2
+                        if (mode == 2) onDragStart()
                     }
                     when (mode) {
                         1 -> {
@@ -249,8 +288,7 @@ private fun SwipeGroupItem(
                         }
                         2 -> {
                             change.consume()
-                            vertical += dragAmount.y
-                            onReorderDrag(vertical)
+                            onDragDelta(dragAmount.y)
                         }
                     }
                 },
