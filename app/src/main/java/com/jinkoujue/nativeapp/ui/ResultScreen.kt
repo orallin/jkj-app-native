@@ -4,7 +4,6 @@ import android.os.Handler
 import android.os.Looper
 import android.webkit.WebView
 import android.widget.Toast
-import androidx.compose.foundation.ExperimentalLayoutApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -391,13 +390,15 @@ private fun AiAnswerButton(enabled: Boolean, onClick: () -> Unit) {
  * AI 断课全屏浮层（DESIGN §4）：原生只提供 WebView 容器 + 关闭/采用按钮，
  * 登录与断语 UI 全部由 file:///android_asset/ai-duanke/index.html 渲染。
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AiAnswerPanel(payloadJson: String, vm: AppViewModel, onDismiss: () -> Unit) {
     var toast by remember { mutableStateOf<Pair<String, String>?>(null) } // (level, message)，挂浮层根节点
     var active by remember { mutableStateOf(true) }
     val toastHandler = remember { Handler(Looper.getMainLooper()) }
     val clearToast = remember { Runnable { toast = null } }
+    // AndroidView 在本 Compose 版本无 dispose 参数，用普通引用持有 WebView 供 onDispose 销毁
+    val webViewRef = remember { arrayOfNulls<WebView>(1) }
 
     fun showToast(level: String, message: String) {
         if (!active) return
@@ -410,6 +411,12 @@ private fun AiAnswerPanel(payloadJson: String, vm: AppViewModel, onDismiss: () -
         onDispose {
             active = false
             toastHandler.removeCallbacks(clearToast)
+            webViewRef[0]?.let { wv ->
+                wv.stopLoading()
+                try { wv.removeJavascriptInterface("JKJBridge") } catch (e: Exception) {}
+                wv.destroy()
+            }
+            webViewRef[0] = null
         }
     }
 
@@ -473,12 +480,7 @@ private fun AiAnswerPanel(payloadJson: String, vm: AppViewModel, onDismiss: () -
                             )
                             addJavascriptInterface(bridge, "JKJBridge")
                             loadUrl("file:///android_asset/ai-duanke/index.html")
-                        }
-                    },
-                    dispose = { wv ->
-                        wv.stopLoading()
-                        try { wv.removeJavascriptInterface("JKJBridge") } catch (e: Exception) {}
-                        wv.destroy()
+                        }.also { webViewRef[0] = it }
                     }
                 )
             }
