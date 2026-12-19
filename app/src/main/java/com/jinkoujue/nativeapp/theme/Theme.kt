@@ -1,11 +1,18 @@
 package com.jinkoujue.nativeapp.theme
 
+import androidx.compose.foundation.Indication
+import androidx.compose.foundation.IndicationInstance
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.material.ripple.LocalRippleTheme
+import androidx.compose.material.ripple.RippleAlpha
+import androidx.compose.material.ripple.RippleTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 
 // 与 web 版 style.css 的 CSS 变量严格一致
 val RedPrimary = Color(0xFFC1121F)   // --red
@@ -37,12 +44,42 @@ private val LightColors = lightColorScheme(
     outline = LineColor
 )
 
+// 空 Indication：只绘制内容本身，不画任何按压涟漪。
+// LocalIndication 在本 Compose 版本是非空类型，不能用 null，改提供这个空实现。
+// 签名对齐 Compose 1.5.4 官方 NoIndication（Compose 1.6+ 才改为 IndicationNodeFactory）。
+private object NoIndication : Indication {
+    private object NoIndicationInstance : IndicationInstance {
+        override fun ContentDrawScope.drawIndication() {
+            drawContent()
+        }
+    }
+
+    @Composable
+    override fun rememberUpdatedInstance(interactionSource: InteractionSource): IndicationInstance {
+        return NoIndicationInstance
+    }
+}
+
+// 透明涟漪主题：Material3 1.1.x 的 Button/IconButton 内部硬编码 rememberRipple()，
+// 不走 LocalIndication，但会读 LocalRippleTheme。把颜色设透明、各 alpha 设 0，即可全局关掉按钮涟漪。
+private object NoRippleTheme : RippleTheme {
+    @Composable
+    override fun defaultColor(): Color = Color.Transparent
+
+    @Composable
+    override fun rippleAlpha(): RippleAlpha = RippleAlpha(0f, 0f, 0f, 0f)
+}
+
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
     // 固定浅色，与 web 版视觉一致（web 不跟随系统深色）
-    // LocalIndication 置 null：全局关掉 Material3 默认的按压涟漪（点击时按钮背景泛灰再消失的诡异效果），
-    // 覆盖 Button / IconButton / TextButton / clickable 等所有走 LocalIndication 的组件。
-    CompositionLocalProvider(LocalIndication provides null) {
+    // 双层关掉按压涟漪（点击时按钮背景泛灰再消失的诡异效果）：
+    // - LocalIndication → 空 Indication：管 foundation 的 clickable / combinedClickable（底部导航等）
+    // - LocalRippleTheme → 透明：管 Material3 的 Button / IconButton 等硬编码 ripple 组件
+    CompositionLocalProvider(
+        LocalIndication provides NoIndication,
+        LocalRippleTheme provides NoRippleTheme
+    ) {
         MaterialTheme(colorScheme = LightColors, content = content)
     }
 }
