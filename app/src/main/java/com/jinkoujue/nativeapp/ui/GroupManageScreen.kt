@@ -63,7 +63,9 @@ fun GroupManageScreen(vm: AppViewModel, onBack: () -> Unit) {
     val rowHeightPx = with(density) { 64.dp.toPx() }
 
     fun onDragStart(id: String) {
-        drag = ReorderDrag(id, 0f, order.indexOf(id))
+        val idx = order.indexOf(id)
+        if (idx < 0) return
+        drag = ReorderDrag(id, 0f, idx)
     }
 
     fun onDragDelta(dy: Float) {
@@ -111,7 +113,8 @@ fun GroupManageScreen(vm: AppViewModel, onBack: () -> Unit) {
                     // 卡片相对当前槽位的剩余位移：槽位已随实时重排移动，这里补出差值让卡片始终跟手。
                     val dragY = if (isDragging && d != null) {
                         val target = order.indexOf(id)
-                        d.fingerDy - (target - d.startIndex) * rowHeightPx
+                        (d.fingerDy - (target - d.startIndex) * rowHeightPx)
+                            .coerceIn(-rowHeightPx, rowHeightPx)
                     } else 0f
                     SwipeGroupItem(
                         name = nameMap[id] ?: id,
@@ -229,6 +232,7 @@ private fun SwipeGroupItem(
     val animated by animateFloatAsState(targetValue = offset)
     val density = LocalDensity.current
     val actionsPx = with(density) { 128.dp.toPx() }
+    val cardShape = RoundedCornerShape(14.dp)
 
     // 外层槽位不裁剪，保证被拖卡片浮起跟手时不被切掉；zIndex 让被拖项盖在其它项之上。
     Box(Modifier.fillMaxWidth().padding(vertical = 4.dp)
@@ -255,6 +259,7 @@ private fun SwipeGroupItem(
         Column(Modifier.fillMaxWidth().graphicsLayer {
             translationX = animated
             translationY = dragY
+            shape = cardShape
             shadowElevation = if (isDragging) 16f else 0f
             scaleX = if (isDragging) 1.02f else 1f
             scaleY = if (isDragging) 1.02f else 1f
@@ -279,7 +284,7 @@ private fun SwipeGroupItem(
                     totalY += dragAmount.y
                     if (mode == 0 && (abs(totalX) > 8f || abs(totalY) > 8f)) {
                         mode = if (abs(totalX) > abs(totalY)) 1 else 2
-                        if (mode == 2) onDragStart()
+                        if (mode == 2) { offset = 0f; onDragStart() }
                     }
                     when (mode) {
                         1 -> {
