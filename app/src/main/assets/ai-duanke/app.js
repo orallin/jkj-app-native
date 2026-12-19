@@ -486,6 +486,9 @@
       { role: 'user', content: buildUserMessage(payload) }
     ];
 
+    // 注意：不传 conversationId。SDK 会据此加 X-Conversation-ID 请求头，
+    // 而云端 CORS 白名单不含该头，APP 内嵌 WebView 跨域时预检会失败（Failed to fetch → gateway_network_error）。
+    // 本功能为单轮断课，无多轮上下文依赖，去掉即可。
     controller = new AbortController();
     generating = true;
     setRegenButton(true);
@@ -505,7 +508,6 @@
             messages: messages,
             stream: true,
             stream_options: { include_usage: true },
-            conversationId: genConversationId(),
             signal: controller.signal
           })) {
             var choice = chunk.choices && chunk.choices[0];
