@@ -217,19 +217,27 @@ private fun GejueDialog(title: String, text: String, center: Boolean, onDismiss:
         Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = titleColor,
             modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
-        // 神煞/将神有歌诀/顺口溜：歌诀（或「诀」）段居中，「起法」「主事」段左对齐
-        val verseTitles = GanjueText.SHENSHA_VERSE + Jinkoujue.JIANG_NAMES.values
+        // 神煞/将神/贵神有歌诀：歌诀段居中，「起法」「主事」段左对齐
+        // 将神/贵神用【主事：】标记且与歌诀空一行；神煞仍用「主事：/起法：」不空行
+        val guiTitles = Jinkoujue.GUI_SHEN.map { it.n } + "贵人"
+        val verseTitles = GanjueText.SHENSHA_VERSE + Jinkoujue.JIANG_NAMES.values + guiTitles
+        val isJiangGui = title in (Jinkoujue.JIANG_NAMES.values + guiTitles)
         val (head, tail, headCenter) = if (title in verseTitles) {
             val lines = text.lines()
-            val k = lines.indexOfFirst { it.startsWith("起法：") || it.startsWith("主事：") }
-            if (k > 0) Triple(lines.take(k).joinToString("\n"), lines.drop(k).joinToString("\n"), true)
-            else Triple(text, "", true)
+            val k = lines.indexOfFirst { it.startsWith("起法：") || it.startsWith("主事：") || it.startsWith("【主事：】") }
+            if (k > 0) {
+                // 神将数据里歌诀与【主事】间有一个空行元素，head 去掉尾部空行，间距交给 Spacer
+                val headLines = if (isJiangGui && k > 1 && lines[k - 1].isEmpty()) lines.take(k - 1) else lines.take(k)
+                Triple(headLines.joinToString("\n"), lines.drop(k).joinToString("\n"), true)
+            } else Triple(text, "", true)
         } else Triple(text, "", center)
         Column(Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
             Text(head, fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
                 textAlign = if (headCenter) TextAlign.Center else TextAlign.Start,
                 modifier = Modifier.fillMaxWidth())
             if (tail.isNotEmpty()) {
+                // 神将【主事】段与歌诀空一行；神煞的起法/主事紧接不空行
+                if (isJiangGui) Spacer(Modifier.height(16.dp))
                 Text(tail, fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
                     textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
             }
