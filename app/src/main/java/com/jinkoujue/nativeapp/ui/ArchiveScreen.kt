@@ -79,6 +79,8 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
                     modifier = Modifier.size(21.dp).clickable { addGroupName = ""; showAddGroup = true })
             }
         })
+        // 分组条与标题栏留出间距，避免分组胶囊贴「花花金口诀」太近（对齐 web .archive-group-bar margin-top）
+        Spacer(Modifier.height(20.dp))
         // 分组双交互：横向胶囊快速点选 + 右侧弹窗胶囊查看（与起课页同款缩小尺寸）
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
