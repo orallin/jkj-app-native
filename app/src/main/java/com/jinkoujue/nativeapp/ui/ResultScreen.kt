@@ -361,7 +361,7 @@ private fun DuankeBody(result: Map<String, Any>, onGejue: (String, String) -> Un
     }
 }
 
-/** AI 解答按钮（DESIGN §3：视觉 40dp / 触控 ≥48dp / R12 / 主红 / sparkle 20dp）。 */
+/** AI 解答按钮：圆角方形纯图标（视觉 40dp / 触控 48dp / R12 / 主红 / sparkle 20dp）。 */
 @Composable
 private fun AiAnswerButton(enabled: Boolean, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
@@ -371,18 +371,13 @@ private fun AiAnswerButton(enabled: Boolean, onClick: () -> Unit) {
             .clip(RoundedCornerShape(12.dp))
             .background(if (enabled) RedPrimary else Color(0xFFE5E5E8))
             .then(if (focused) Modifier.border(2.dp, RedPrimary, RoundedCornerShape(12.dp)) else Modifier)
-            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .size(48.dp)
             .focusable(enabled = enabled)
             .onFocusChanged { focused = it.isFocused }
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 12.dp),
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("AI解答", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = fg)
-        }
+        Icon(Icons.Filled.AutoAwesome, contentDescription = "AI解答", tint = fg, modifier = Modifier.size(20.dp))
     }
 }
 

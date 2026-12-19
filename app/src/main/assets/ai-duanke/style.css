@@ -33,7 +33,7 @@ input{font-family:inherit;font-size:var(--fs-body);outline:none;caret-color:var(
 ::-webkit-scrollbar-thumb{background:var(--line);border-radius:var(--radius-sm)}
 ::-webkit-scrollbar-track{background:transparent}
 
-#aiRoot{display:flex;flex-direction:column;height:100dvh;max-width:520px;margin:0 auto;width:100%}
+#aiRoot{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:520px;margin:0 auto;width:100%}
 .view{display:flex;flex-direction:column;flex:1;min-height:0}
 
 /* ---------- 初始化遮罩 ---------- */
@@ -46,10 +46,15 @@ input{font-family:inherit;font-size:var(--fs-body);outline:none;caret-color:var(
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ---------- 登录视图 ---------- */
-#aiLoginView{align-items:center;justify-content:center;padding:var(--sp-32) var(--sp-24)}
+/* 顶部对齐 + 可滚动：避免卡片高于 WebView 可视区时 justify-content:center 把顶部内容
+   （logo/标语/手机号）顶出容器且滚不到，导致原生端无法输入手机号。空间富余时 margin:auto 仍能竖直居中。 */
+#aiLoginView{
+  align-items:center;justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:var(--sp-32) var(--sp-24)
+}
 .login-card{
-  width:100%;background:var(--card);border:0.5px solid var(--line);border-radius:var(--radius-lg);
-  padding:var(--sp-24)
+  width:100%;max-width:420px;margin:auto 0;background:var(--card);
+  border:0.5px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-24)
 }
 .login-logo{font-size:var(--fs-role);font-weight:500;line-height:1.4;color:var(--red);
   text-align:center;letter-spacing:0;margin:0 0 var(--sp-4)}
