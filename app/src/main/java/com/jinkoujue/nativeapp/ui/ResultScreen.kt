@@ -217,17 +217,18 @@ private fun GejueDialog(title: String, text: String, center: Boolean, onDismiss:
         Text(title, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = titleColor,
             modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         Spacer(Modifier.height(10.dp))
-        // 神煞/将神/贵神有歌诀：歌诀段居中，「起法」「主事」段左对齐
-        // 将神/贵神用【主事：】标记且与歌诀空一行；神煞仍用「主事：/起法：」不空行
-        val guiTitles = Jinkoujue.GUI_SHEN.map { it.n } + "贵人"
-        val verseTitles = GanjueText.SHENSHA_VERSE + Jinkoujue.JIANG_NAMES.values + guiTitles
-        val isJiangGui = title in (Jinkoujue.JIANG_NAMES.values + guiTitles)
+        // 贵神：歌诀居中 + 彩色标签核心所主（GUI_CORE 按显示名索引，值=标签|核心|辅助|分类）；旧【主事】已取消
+        val guiCore = Jinkoujue.GUI_CORE[title]
+        // 神煞/将神有歌诀：歌诀段居中，「起法」「主事」段左对齐
+        // 将神用【主事：】标记且与歌诀空一行；神煞仍用「主事：/起法：」不空行
+        val verseTitles = GanjueText.SHENSHA_VERSE + Jinkoujue.JIANG_NAMES.values
+        val isJiang = title in Jinkoujue.JIANG_NAMES.values
         val (head, tail, headCenter) = if (title in verseTitles) {
             val lines = text.lines()
             val k = lines.indexOfFirst { it.startsWith("起法：") || it.startsWith("主事：") || it.startsWith("【主事：】") }
             if (k > 0) {
-                // 神将数据里歌诀与【主事】间有一个空行元素，head 去掉尾部空行，间距交给 Spacer
-                val headLines = if (isJiangGui && k > 1 && lines[k - 1].isEmpty()) lines.take(k - 1) else lines.take(k)
+                // 将神数据里歌诀与【主事】间有一个空行元素，head 去掉尾部空行，间距交给 Spacer
+                val headLines = if (isJiang && k > 1 && lines[k - 1].isEmpty()) lines.take(k - 1) else lines.take(k)
                 Triple(headLines.joinToString("\n"), lines.drop(k).joinToString("\n"), true)
             } else Triple(text, "", true)
         } else Triple(text, "", center)
@@ -236,9 +237,28 @@ private fun GejueDialog(title: String, text: String, center: Boolean, onDismiss:
                 textAlign = if (headCenter) TextAlign.Center else TextAlign.Start,
                 modifier = Modifier.fillMaxWidth())
             if (tail.isNotEmpty()) {
-                // 神将【主事】段与歌诀空一行；神煞的起法/主事紧接不空行
-                if (isJiangGui) Spacer(Modifier.height(16.dp))
+                // 将神【主事】段与歌诀空一行；神煞的起法/主事紧接不空行
+                if (isJiang) Spacer(Modifier.height(16.dp))
                 Text(tail, fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
+                    textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
+            }
+            if (guiCore != null) {
+                val parts = guiCore.split("|")
+                val (tagBg, tagFg) = when (parts.getOrNull(3)) {
+                    "good" -> Color(0xFFE6F4EA) to Color(0xFF2F9E44)
+                    "warn" -> Color(0xFFFFF4E0) to Color(0xFFB8860B)
+                    "bad" -> Color(0xFFFDECEC) to Color(0xFFE03131)
+                    "gray" -> Color(0xFFEEF0F1) to Color(0xFF6B6B70)
+                    else -> Color(0xFFEEF0F1) to Ink
+                }
+                Spacer(Modifier.height(16.dp))
+                Box(Modifier.background(tagBg, RoundedCornerShape(14.dp)).padding(horizontal = 12.dp, vertical = 3.dp)) {
+                    Text(parts[0], fontSize = 13.sp, fontWeight = FontWeight.Bold, color = tagFg)
+                }
+                Spacer(Modifier.height(6.dp))
+                Text("• 核心：${parts[1]}", fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
+                    textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
+                Text("• 辅助：${parts[2]}", fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
                     textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
             }
         }
