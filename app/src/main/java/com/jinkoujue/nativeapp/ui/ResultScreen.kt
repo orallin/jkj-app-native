@@ -220,12 +220,12 @@ private fun GejueDialog(title: String, text: String, center: Boolean, onDismiss:
         // 贵神：歌诀居中 + 彩色标签核心所主（GUI_CORE 按显示名索引，值=标签|核心|辅助|分类）；旧【主事】已取消
         val guiCore = Jinkoujue.GUI_CORE[title]
         // 神煞/将神有歌诀：歌诀段居中，「起法」「主事」段左对齐
-        // 将神用【主事：】标记且与歌诀空一行；神煞仍用「主事：/起法：」不空行
+        // 将神用【主事】标记且与歌诀空一行；神煞仍用「主事：/起法：」不空行
         val verseTitles = GanjueText.SHENSHA_VERSE + Jinkoujue.JIANG_NAMES.values
         val isJiang = title in Jinkoujue.JIANG_NAMES.values
         val (head, tail, headCenter) = if (title in verseTitles) {
             val lines = text.lines()
-            val k = lines.indexOfFirst { it.startsWith("起法：") || it.startsWith("主事：") || it.startsWith("【主事：】") }
+            val k = lines.indexOfFirst { it.startsWith("起法：") || it.startsWith("主事：") || it.startsWith("【主事】") }
             if (k > 0) {
                 // 将神数据里歌诀与【主事】间有一个空行元素，head 去掉尾部空行，间距交给 Spacer
                 val headLines = if (isJiang && k > 1 && lines[k - 1].isEmpty()) lines.take(k - 1) else lines.take(k)
@@ -239,8 +239,27 @@ private fun GejueDialog(title: String, text: String, center: Boolean, onDismiss:
             if (tail.isNotEmpty()) {
                 // 将神【主事】段与歌诀空一行；神煞的起法/主事紧接不空行
                 if (isJiang) Spacer(Modifier.height(16.dp))
-                Text(tail, fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
-                    textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
+                if (isJiang) {
+                    // 将神主事：首行【主事】作标题，· 开头的条目改为 • 圆点列表（缩进对齐）
+                    val tailLines = tail.lines()
+                    val titleLine = tailLines.firstOrNull() ?: ""
+                    if (titleLine.startsWith("【主事】")) {
+                        Text(titleLine, fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
+                            textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
+                        tailLines.drop(1).filter { it.isNotBlank() }.forEach { raw ->
+                            val item = raw.trimStart().removePrefix("·").trimStart()
+                            Text("• $item", fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
+                                textAlign = TextAlign.Start,
+                                modifier = Modifier.fillMaxWidth().padding(start = 12.dp))
+                        }
+                    } else {
+                        Text(tail, fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
+                            textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Text(tail, fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
+                        textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
+                }
             }
             if (guiCore != null) {
                 val parts = guiCore.split("|")
@@ -257,9 +276,9 @@ private fun GejueDialog(title: String, text: String, center: Boolean, onDismiss:
                 }
                 Spacer(Modifier.height(6.dp))
                 Text("• 核心：${parts[1]}", fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
-                    textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
+                    textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth().padding(start = 12.dp))
                 Text("• 辅助：${parts[2]}", fontSize = 14.sp, color = Ink, lineHeight = 25.sp,
-                    textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
+                    textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth().padding(start = 12.dp))
             }
         }
     }
