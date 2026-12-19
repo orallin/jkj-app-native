@@ -24,6 +24,14 @@ val BgColor = Color(0xFFF5F5F7)      // --bg
 val CardColor = Color(0xFFFFFFFF)    // --card
 val KongColor = Color(0xFFE03131)    // .kong
 
+// AI 断课新增令牌（DESIGN §2.5/§2.6）：按下态 + 次要文字 + 语义色深一档
+val RedPressed = Color(0xFF9E0F1A)   // --red-press（仅按钮 pressed）
+val InkSub = Color(0xFF6B6B70)       // --ink-sub（正文次要，5.30:1）
+val InfoBg = Color(0xFFEAF2FB);      val InfoFg = Color(0xFF1459A8)     // 6.15:1
+val SuccessBg = Color(0xFFE6F4EA);   val SuccessFg = Color(0xFF1B6E31)  // 5.57:1
+val WarningBg = Color(0xFFFFF4E0);   val WarningFg = Color(0xFF8A5A06)  // 5.43:1
+val DangerBg = Color(0xFFFBEEF0);    val DangerFg = Color(0xFFC1121F)   // 5.51:1
+
 // 五行配色，与 web 一致
 fun wxColor(wx: String): Color = when (wx) {
     "木" -> Color(0xFF2F9E44)

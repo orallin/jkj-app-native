@@ -46,6 +46,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val feedback = mutableStateOf("")
     val duanke = mutableStateOf("")
 
+    // ---------- AI 断课断语（只在用户显式点「采用到记录」时才写 duanke） ----------
+    val aiDuanke = mutableStateOf("")
+
     fun noteKey(): String = "${time.value}|${question.value}"
 
     fun loadNotesIntoUi() {
@@ -188,6 +191,24 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun currentKeText(): String = lastResult.value?.let { Jinkoujue.fmtText(it) } ?: ""
+
+    /**
+     * AI 断课 payload（SPEC §4）：occasion 三件套 + course=build 结果原样 +
+     * courseText=同一次结果的 fmtText。未排盘返回空串，调用方据此禁用按钮。
+     */
+    fun buildDuankePayloadJson(): String {
+        val r = lastResult.value ?: return ""
+        return Json.stringify(linkedMapOf<String, Any?>(
+            "schemaVersion" to 1,
+            "occasion" to linkedMapOf<String, Any?>(
+                "question" to question.value,
+                "time" to time.value,
+                "difeng" to difeng.value
+            ),
+            "course" to r,
+            "courseText" to Jinkoujue.fmtText(r)
+        ))
+    }
 
     fun saveCurrent(): Archive {
         val opts = buildOpts()

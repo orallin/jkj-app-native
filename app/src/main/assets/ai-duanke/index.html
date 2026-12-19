@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c1121f">
+<title>智能断课 · 金口玉言</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="aiRoot" role="dialog" aria-modal="true" aria-label="智能断课">
+
+  <!-- 初始化 / 大声失败：资源缺失时在这里显示，绝不空 system 调 LLM -->
+  <div id="loadingMask" class="loading-mask">
+    <div class="spinner"></div>
+    <div id="loadingText">正在初始化…</div>
+  </div>
+
+  <!-- 登录视图 -->
+  <main id="aiLoginView" class="view hidden">
+    <div class="login-card">
+      <h1 class="login-logo">金口玉言</h1>
+      <p class="login-slogan">智能断课</p>
+      <div class="field">
+        <label for="phoneInput">手机号</label>
+        <input id="phoneInput" type="tel" inputmode="numeric" autocomplete="tel" placeholder="请输入 11 位手机号" maxlength="11">
+      </div>
+      <div class="field">
+        <label for="codeInput">验证码</label>
+        <div class="code-row">
+          <input id="codeInput" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="验证码" maxlength="6">
+          <button id="codeBtn" class="code-btn" type="button">获取验证码</button>
+        </div>
+      </div>
+      <button id="loginBtn" class="primary-btn" type="button">登录 / 注册</button>
+      <div id="loginMsg" class="msg" role="status" aria-live="polite"></div>
+      <p class="hint">未注册手机号验证后自动创建账号<br>登录后方可使用智能断课</p>
+    </div>
+  </main>
+
+  <!-- 断语视图 -->
+  <main id="aiAnswerView" class="view hidden">
+    <header class="role-bar">
+      <h1 class="role-name">金口玉言</h1>
+      <time id="answerTime" class="answer-time"></time>
+    </header>
+
+    <!-- 版本约定：取自 payload.course.规则声明，原始码映射后呈现，未带键不显示 -->
+    <section id="versionNote" class="sem-card version-note hidden" data-level="info" aria-label="版本约定">
+      <span class="sem-icon ico-info" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>
+      <span id="versionText" class="sem-text"></span>
+    </section>
+
+    <div class="answer-region">
+      <div id="aiStatus" class="status-line hidden" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span><span id="statusText">正在起课断课…</span>
+      </div>
+      <div id="aiErrorCard" class="sem-card error-card hidden" data-level="danger" role="alert">
+        <span class="sem-icon ico-danger" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></span>
+        <span class="sem-icon ico-info" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>
+        <span class="sem-icon ico-success" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span>
+        <span class="sem-icon ico-warning" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 20h18L12 4z"/><path d="M12 10v4M12 17h.01"/></svg></span>
+        <span id="aiErrorText" class="sem-text"></span>
+      </div>
+      <!-- 断语正文：只写 textContent，禁止 HTML 注入式赋值 -->
+      <div id="aiAnswerBody" class="answer-body" role="status" aria-live="polite"></div>
+    </div>
+
+    <p class="disclaimer">— 民俗文化研究，仅供参考 —</p>
+    <footer class="action-bar">
+      <button id="aiRegenerate" class="act-btn" type="button">停止</button>
+      <button id="aiCopy" class="act-btn" type="button">复制断语</button>
+      <button id="aiCloseBtn" class="act-btn" type="button">关闭</button>
+    </footer>
+  </main>
+</div>
+
+<script src="./vendor/workbuddy-cloud-sdk.js"></script>
+<script src="./duanke-prompt.js"></script>
+<script src="./host-adapter.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

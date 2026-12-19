@@ -1,9 +1,14 @@
 package com.jinkoujue.nativeapp.ui
 
+import android.os.Handler
+import android.os.Looper
+import android.webkit.WebView
 import android.widget.Toast
+import androidx.compose.foundation.ExperimentalLayoutApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -11,10 +16,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -22,6 +31,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import org.json.JSONObject
 import com.jinkoujue.nativeapp.core.Jinkoujue
 import com.jinkoujue.nativeapp.theme.*
 
@@ -36,6 +49,7 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
     var quangongOpen by remember { mutableStateOf(false) }
     var difengSheet by remember { mutableStateOf(false) }
     var gejue by remember { mutableStateOf<Triple<String, String, Boolean>?>(null) }
+    var aiPanelPayload by remember { mutableStateOf<String?>(null) } // AI 断课浮层：payload 只在打开时构造一次
 
     // 侧滑返回（右滑）
     val swipeBack = Modifier.pointerInput(Unit) {
@@ -55,6 +69,15 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
         ) {
             IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "返回", tint = Color(0xFF222222)) }
             Text("花花金口诀", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink, modifier = Modifier.weight(1f))
+            // AI 解答按钮：紧邻截图按钮左侧（DESIGN §3.1），不放 topbarActions
+            AiAnswerButton(enabled = result != null) {
+                val p = vm.buildDuankePayloadJson()
+                if (p.isEmpty()) {
+                    Toast.makeText(ctx, "请先排盘", Toast.LENGTH_SHORT).show()
+                } else {
+                    aiPanelPayload = p
+                }
+            }
             Text("▣", fontSize = 22.sp, color = Color(0xFF333333), modifier = Modifier.clickable {
                 Toast.makeText(ctx, "截图保存功能待规划", Toast.LENGTH_SHORT).show()
             })
@@ -158,6 +181,16 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
     if (quangongOpen) QuangongDialog(vm, onDismiss = { quangongOpen = false }, onPick = { quangongOpen = false })
     gejue?.let { (title, text, center) ->
         GejueDialog(title, text, center) { gejue = null }
+    }
+    aiPanelPayload?.let { json ->
+        AiAnswerPanel(
+            payloadJson = json,
+            vm = vm,
+            onDismiss = {
+                vm.aiDuanke.value = "" // 关闭即清空临时断语与 WebView 引用，避免晚到回调
+                aiPanelPayload = null
+            }
+        )
     }
 }
 
@@ -326,5 +359,158 @@ private fun DuankeBody(result: Map<String, Any>, onGejue: (String, String) -> Un
                 Text("五行聚管：${jg["组合"]}（${jg["依据"]}）：${note}", fontSize = 14.sp)
             }
         }
+    }
+}
+
+/** AI 解答按钮（DESIGN §3：视觉 40dp / 触控 ≥48dp / R12 / 主红 / sparkle 20dp）。 */
+@Composable
+private fun AiAnswerButton(enabled: Boolean, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val fg = if (enabled) Color.White else Color(0xFF8A8A8F)
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (enabled) RedPrimary else Color(0xFFE5E5E8))
+            .then(if (focused) Modifier.border(2.dp, RedPrimary, RoundedCornerShape(12.dp)) else Modifier)
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .focusable(enabled = enabled)
+            .onFocusChanged { focused = it.isFocused }
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = fg, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("AI解答", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = fg)
+        }
+    }
+}
+
+/**
+ * AI 断课全屏浮层（DESIGN §4）：原生只提供 WebView 容器 + 关闭/采用按钮，
+ * 登录与断语 UI 全部由 file:///android_asset/ai-duanke/index.html 渲染。
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun AiAnswerPanel(payloadJson: String, vm: AppViewModel, onDismiss: () -> Unit) {
+    var toast by remember { mutableStateOf<Pair<String, String>?>(null) } // (level, message)，挂浮层根节点
+    var active by remember { mutableStateOf(true) }
+    val toastHandler = remember { Handler(Looper.getMainLooper()) }
+    val clearToast = remember { Runnable { toast = null } }
+
+    fun showToast(level: String, message: String) {
+        if (!active) return
+        toast = level to message
+        toastHandler.removeCallbacks(clearToast)
+        toastHandler.postDelayed(clearToast, 1800)
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            active = false
+            toastHandler.removeCallbacks(clearToast)
+        }
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(BgColor)
+                .windowInsetsPadding(WindowInsets.systemBars) // 避让状态栏/手势条
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("智能断课", fontSize = 18.sp, fontWeight = FontWeight.Medium,
+                        color = RedPrimary, modifier = Modifier.weight(1f))
+                    if (vm.aiDuanke.value.isNotEmpty()) {
+                        Button(
+                            onClick = {
+                                vm.duanke.value = vm.aiDuanke.value // 显式采用，不自动覆盖用户记录
+                                vm.saveNotesFromUi()
+                                showToast("success", "已采用到记录")
+                            },
+                            modifier = Modifier.height(40.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = RedPrimary)
+                        ) { Text("采用到记录", fontSize = 14.sp) }
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    AiPanelClose(onClick = onDismiss)
+                }
+
+                AndroidView(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    factory = { c ->
+                        WebView(c).apply {
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true  // SDK 会话写 localStorage，必须开
+                            settings.allowFileAccess = true    // 加载本地 assets
+                            val bridge = AiDuankeBridge(
+                                payloadJson = payloadJson,
+                                stateSink = { _ -> Unit }, // 状态由 H5 正文区呈现，原生不重复实现 UI
+                                resultSink = { json ->
+                                    if (active) {
+                                        try {
+                                            val o = JSONObject(json)
+                                            if (o.optBoolean("ok", false)) {
+                                                val t = o.optString("text", "")
+                                                if (t.isNotEmpty()) vm.aiDuanke.value = t
+                                            }
+                                        } catch (e: Exception) { /* 桥内已归一化 bridge_invalid */ }
+                                    }
+                                },
+                                toastSink = { level, message -> showToast(level, message) },
+                                closeSink = { if (active) onDismiss() },
+                                context = c
+                            )
+                            addJavascriptInterface(bridge, "JKJBridge")
+                            loadUrl("file:///android_asset/ai-duanke/index.html")
+                        }
+                    },
+                    dispose = { wv ->
+                        wv.stopLoading()
+                        try { wv.removeJavascriptInterface("JKJBridge") } catch (e: Exception) {}
+                        wv.destroy()
+                    }
+                )
+            }
+
+            // Toast 只报「完成/失败」短反馈，挂浮层根节点，不随断语区卸载
+            toast?.let { (level, message) ->
+                val (bg, fg) = when (level) {
+                    "success" -> SuccessBg to SuccessFg
+                    "danger" -> DangerBg to DangerFg
+                    "warning" -> WarningBg to WarningFg
+                    else -> InfoBg to InfoFg
+                }
+                Box(
+                    Modifier.align(Alignment.TopCenter).padding(top = 64.dp)
+                        .background(bg, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                ) { Text(message, fontSize = 14.sp, color = fg) }
+            }
+        }
+    }
+}
+
+/** 关闭按钮：48dp 触控区 + Material 叉号图标，零 emoji。 */
+@Composable
+private fun AiPanelClose(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(Icons.Filled.Close, contentDescription = "关闭", tint = Ink, modifier = Modifier.size(22.dp))
     }
 }
