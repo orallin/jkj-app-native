@@ -2,6 +2,7 @@ package com.jinkoujue.nativeapp.ui
 
 import android.os.Handler
 import android.os.Looper
+import android.view.WindowManager
 import android.webkit.WebView
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -27,6 +28,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import org.json.JSONObject
 import com.jinkoujue.nativeapp.core.Jinkoujue
 import com.jinkoujue.nativeapp.theme.*
@@ -431,6 +434,16 @@ private fun AiAnswerPanel(payloadJson: String, vm: AppViewModel, onDismiss: () -
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        // 关键：Dialog 窗口默认 WRAP_CONTENT，WebView 初始无内容时高度塌缩到极小，
+        // 键盘 adjustResize 或被断语内容撑开后才恢复正常 —— 这就是登录卡片被压扁、
+        // 下方大片空白的根因（CSS 无法修复）。强制窗口 MATCH_PARENT 让 WebView 始终拿到全屏高度。
+        val dialogView = LocalView.current
+        SideEffect {
+            (dialogView.parent as? DialogWindowProvider)?.window?.setLayout(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT
+            )
+        }
         Box(
             Modifier
                 .fillMaxSize()
