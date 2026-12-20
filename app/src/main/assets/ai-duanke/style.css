@@ -33,8 +33,9 @@ input{font-family:inherit;font-size:var(--fs-body);outline:none;caret-color:var(
 ::-webkit-scrollbar-thumb{background:var(--line);border-radius:var(--radius-sm)}
 ::-webkit-scrollbar-track{background:transparent}
 
-#aiRoot{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:520px;margin:0 auto;width:100%}
-.view{display:flex;flex-direction:column;flex:1;min-height:0}
+/* height 用 100vh→100dvh 渐进增强；min-height:100% 兜底旧 WebView（Android 7, minSdk24 不支持 dvh） */
+#aiRoot{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:100%;max-width:520px;margin:0 auto;width:100%}
+.view{position:relative;display:flex;flex-direction:column;flex:1;min-height:0}
 
 /* ---------- 初始化遮罩 ---------- */
 .loading-mask{
@@ -46,9 +47,11 @@ input{font-family:inherit;font-size:var(--fs-body);outline:none;caret-color:var(
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ---------- 登录视图 ---------- */
-/* 顶部对齐 + 可滚动：避免卡片高于 WebView 可视区时 justify-content:center 把顶部内容
-   （logo/标语/手机号）顶出容器且滚不到，导致原生端无法输入手机号。空间富余时 margin:auto 仍能竖直居中。 */
+/* 绝对定位占满 #aiRoot，给它确定的高度边界。Android WebView 中 flex 子项（flex:1;min-height:0）
+   的 overflow-y:auto 在容器偏小时会失效，导致高于可视区的卡片被裁切且无法滚动（原生端看不到输入框）。
+   改为 position:absolute;inset:0 后滚动容器有明确高度，overflow-y:auto 可靠生效。 */
 #aiLoginView{
+  position:absolute;inset:0;
   align-items:center;justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;
   padding:var(--sp-32) var(--sp-24)
 }
@@ -84,6 +87,9 @@ input{font-family:inherit;font-size:var(--fs-body);outline:none;caret-color:var(
 .hint{font-size:var(--fs-caption);line-height:1.5;color:var(--ink-sub);text-align:center;margin:var(--sp-16) 0 0}
 
 /* ---------- 断语视图 ---------- */
+/* 同登录视图：绝对定位占满 #aiRoot，给内部 flex 滚动区（.answer-body）确定高度边界，
+   避免 Android WebView 中 flex 子项 overflow-y:auto 失效导致断语无法滚动。 */
+#aiAnswerView{position:absolute;inset:0}
 .role-bar{display:flex;align-items:baseline;justify-content:space-between;
   padding:var(--sp-16) var(--sp-16) var(--sp-8);border-bottom:0.5px solid var(--line);flex:none}
 .role-name{font-size:var(--fs-role);font-weight:500;line-height:1.4;letter-spacing:0;color:var(--red);margin:0}

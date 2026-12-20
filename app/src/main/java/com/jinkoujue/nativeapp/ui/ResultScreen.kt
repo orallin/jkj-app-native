@@ -455,6 +455,11 @@ private fun AiAnswerPanel(payloadJson: String, vm: AppViewModel, onDismiss: () -
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true  // SDK 会话写 localStorage，必须开
                             settings.allowFileAccess = true    // 加载本地 assets
+                            // 尊重 H5 的 viewport meta（width=device-width），避免旧机型 WebView
+                            // 默认桌面视口缩放导致 100vh/布局高度算错、登录页被裁切。
+                            settings.useWideViewPort = true
+                            settings.loadWithOverviewMode = true
+                            settings.initialScale = 100
                             val bridge = AiDuankeBridge(
                                 payloadJson = payloadJson,
                                 stateSink = { _ -> Unit }, // 状态由 H5 正文区呈现，原生不重复实现 UI
