@@ -459,7 +459,7 @@ private fun AiAnswerPanel(payloadJson: String, vm: AppViewModel, onDismiss: () -
                             // 默认桌面视口缩放导致 100vh/布局高度算错、登录页被裁切。
                             settings.useWideViewPort = true
                             settings.loadWithOverviewMode = true
-                            settings.initialScale = 100
+                            setInitialScale(100)  // WebView 方法，非 WebSettings 属性
                             val bridge = AiDuankeBridge(
                                 payloadJson = payloadJson,
                                 stateSink = { _ -> Unit }, // 状态由 H5 正文区呈现，原生不重复实现 UI
