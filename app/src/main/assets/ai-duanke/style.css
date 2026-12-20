@@ -47,16 +47,17 @@ input{font-family:inherit;font-size:var(--fs-body);outline:none;caret-color:var(
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ---------- 登录视图 ---------- */
-/* 绝对定位占满 #aiRoot，给它确定的高度边界。Android WebView 中 flex 子项（flex:1;min-height:0）
-   的 overflow-y:auto 在容器偏小时会失效，导致高于可视区的卡片被裁切且无法滚动（原生端看不到输入框）。
-   改为 position:absolute;inset:0 后滚动容器有明确高度，overflow-y:auto 可靠生效。 */
+/* 关键：脱离 flex，用 display:block + position:absolute;inset:0 占满 #aiRoot，滚动容器有确定高度边界。
+   Android WebView 中 flex 子项（flex:1;min-height:0 或 align-items:center）的 overflow-y:auto 在容器
+   偏小时会失效：卡片被 flex-shrink 压扁或居中顶出，且无法滚动（原生端只看到标题、看不到输入框）。
+   改 block + 绝对定位后，卡片按自然高度渲染，超出即滚动，旧 WebView（minSdk24）同样可靠。 */
 #aiLoginView{
-  position:absolute;inset:0;
-  align-items:center;justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  position:absolute;inset:0;display:block;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
   padding:var(--sp-32) var(--sp-24)
 }
 .login-card{
-  width:100%;max-width:420px;margin:auto 0;background:var(--card);
+  width:100%;max-width:420px;margin:0 auto;background:var(--card);
   border:0.5px solid var(--line);border-radius:var(--radius-lg);padding:var(--sp-24)
 }
 .login-logo{font-size:var(--fs-role);font-weight:500;line-height:1.4;color:var(--red);

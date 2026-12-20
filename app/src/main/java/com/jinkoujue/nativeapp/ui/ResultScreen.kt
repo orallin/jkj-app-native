@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -77,9 +78,13 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
                     aiPanelPayload = p
                 }
             }
-            Text("▣", fontSize = 22.sp, color = Color(0xFF333333), modifier = Modifier.clickable {
+            // 截图保存：与混合版 .shot-ico 一致的真图标（Material Image），非字符 ▣
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).clickable {
                 Toast.makeText(ctx, "截图保存功能待规划", Toast.LENGTH_SHORT).show()
-            })
+            }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Image, contentDescription = "截图保存", tint = Color(0xFF333333),
+                    modifier = Modifier.size(23.dp))
+            }
         }
 
         if (result == null) {
@@ -361,23 +366,30 @@ private fun DuankeBody(result: Map<String, Any>, onGejue: (String, String) -> Un
     }
 }
 
-/** AI 解答按钮：圆角方形纯图标（视觉 40dp / 触控 48dp / R12 / 主红 / sparkle 20dp）。 */
+/** AI 解答按钮：与混合版一致（视觉 20dp / 圆角 8 / icon 16 / 触控区 48dp）。 */
 @Composable
 private fun AiAnswerButton(enabled: Boolean, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val fg = if (enabled) Color.White else Color(0xFF8A8A8F)
+    // 外层 48dp 触控区，内层 20dp 视觉，与混合版「视觉 20px + 伪元素扩触控」等效
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (enabled) RedPrimary else Color(0xFFE5E5E8))
-            .then(if (focused) Modifier.border(2.dp, RedPrimary, RoundedCornerShape(12.dp)) else Modifier)
             .size(48.dp)
             .focusable(enabled = enabled)
             .onFocusChanged { focused = it.isFocused }
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(Icons.Filled.AutoAwesome, contentDescription = "AI解答", tint = fg, modifier = Modifier.size(20.dp))
+        Box(
+            modifier = Modifier
+                .size(20.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(if (enabled) RedPrimary else Color(0xFFE5E5E8))
+                .then(if (focused) Modifier.border(2.dp, RedPrimary, RoundedCornerShape(8.dp)) else Modifier),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Filled.AutoAwesome, contentDescription = "AI解答", tint = fg, modifier = Modifier.size(16.dp))
+        }
     }
 }
 
