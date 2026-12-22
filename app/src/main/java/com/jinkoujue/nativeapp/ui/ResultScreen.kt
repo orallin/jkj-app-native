@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -82,7 +83,11 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
             // 截图保存：与混合版 .shot-ico 一致的真图标（Material Image），非字符 ▣
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).clickable {
+            // 触控区 36×48dp 紧贴 AI 按钮，图标边缘距 ~14.5dp，与混合版 .rh-right gap:12px 视觉一致
+            Box(Modifier.width(36.dp).height(48.dp).clip(RoundedCornerShape(12.dp)).clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) {
                 Toast.makeText(ctx, "截图保存功能待规划", Toast.LENGTH_SHORT).show()
             }, contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.Image, contentDescription = "截图保存", tint = Color(0xFF333333),
@@ -374,13 +379,19 @@ private fun DuankeBody(result: Map<String, Any>, onGejue: (String, String) -> Un
 private fun AiAnswerButton(enabled: Boolean, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val fg = if (enabled) Color.White else Color(0xFF8A8A8F)
-    // 外层 48dp 触控区，内层 20dp 视觉，与混合版「视觉 20px + 伪元素扩触控」等效
+    // 外层 36×48dp 触控区（紧贴截图按钮，对齐混合版 .rh-right gap:12px），内层 20dp 视觉
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .width(36.dp)
+            .height(48.dp)
             .focusable(enabled = enabled)
             .onFocusChanged { focused = it.isFocused }
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = enabled,
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         Box(

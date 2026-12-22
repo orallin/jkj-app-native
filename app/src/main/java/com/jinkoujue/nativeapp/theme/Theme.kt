@@ -81,13 +81,17 @@ private object NoRippleTheme : RippleTheme {
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
     // 固定浅色，与 web 版视觉一致（web 不跟随系统深色）
-    // 双层关掉按压涟漪（点击时按钮背景泛灰再消失的诡异效果）：
-    // - LocalIndication → 空 Indication：管 foundation 的 clickable / combinedClickable（底部导航等）
+    // 双层关掉按压涟漪（点击时按钮所在区域块泛灰的特效），必须放在 MaterialTheme **内部**：
+    // Material3 的 MaterialTheme 内部会自己 CompositionLocalProvider(LocalIndication provides ripple())，
+    // 若放在外层会被它覆盖 —— 这正是此前全局禁用写了却仍出现灰块的原因。
+    // - LocalIndication → 空 Indication：管 foundation 的 clickable / combinedClickable
     // - LocalRippleTheme → 透明：管 Material3 的 Button / IconButton 等硬编码 ripple 组件
-    CompositionLocalProvider(
-        LocalIndication provides NoIndication,
-        LocalRippleTheme provides NoRippleTheme
-    ) {
-        MaterialTheme(colorScheme = LightColors, content = content)
+    MaterialTheme(colorScheme = LightColors) {
+        CompositionLocalProvider(
+            LocalIndication provides NoIndication,
+            LocalRippleTheme provides NoRippleTheme
+        ) {
+            content()
+        }
     }
 }
