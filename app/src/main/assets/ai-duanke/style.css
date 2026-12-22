@@ -33,9 +33,10 @@ input{font-family:inherit;font-size:var(--fs-body);outline:none;caret-color:var(
 ::-webkit-scrollbar-thumb{background:var(--line);border-radius:var(--radius-sm)}
 ::-webkit-scrollbar-track{background:transparent}
 
-/* height 用 100vh→100dvh 渐进增强；min-height:100% 兜底旧 WebView（Android 7, minSdk24 不支持 dvh） */
-#aiRoot{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:100%;max-width:520px;margin:0 auto;width:100%}
-.view{position:relative;display:flex;flex-direction:column;flex:1;min-height:0}
+/* position:fixed;inset:0 直接相对 WebView 视口铺满，不依赖 100vh/100dvh（旧 WebView 不支持 dvh）
+   也不依赖父容器 flex 高度链 —— 彻底避免视口高度塌缩时登录卡片被压成一条。 */
+#aiRoot{position:fixed;inset:0;display:block;max-width:520px;margin:0 auto;width:100%}
+.view{position:fixed;inset:0;display:block;max-width:520px;margin:0 auto}
 
 /* ---------- 初始化遮罩 ---------- */
 .loading-mask{
@@ -52,7 +53,7 @@ input{font-family:inherit;font-size:var(--fs-body);outline:none;caret-color:var(
    偏小时会失效：卡片被 flex-shrink 压扁或居中顶出，且无法滚动（原生端只看到标题、看不到输入框）。
    改 block + 绝对定位后，卡片按自然高度渲染，超出即滚动，旧 WebView（minSdk24）同样可靠。 */
 #aiLoginView{
-  position:absolute;inset:0;display:block;
+  position:fixed;inset:0;display:block;
   overflow-y:auto;-webkit-overflow-scrolling:touch;
   padding:var(--sp-32) var(--sp-24)
 }
@@ -88,7 +89,7 @@ input{font-family:inherit;font-size:var(--fs-body);outline:none;caret-color:var(
 /* ---------- 断语视图 ---------- */
 /* 同登录视图：绝对定位占满 #aiRoot，给内部 flex 滚动区（.answer-body）确定高度边界，
    避免 Android WebView 中 flex 子项 overflow-y:auto 失效导致断语无法滚动。 */
-#aiAnswerView{position:absolute;inset:0}
+#aiAnswerView{position:fixed;inset:0;display:flex;flex-direction:column}
 .role-bar{display:flex;align-items:baseline;justify-content:space-between;
   padding:var(--sp-16) var(--sp-16) var(--sp-8);border-bottom:0.5px solid var(--line);flex:none}
 .role-name{font-size:var(--fs-role);font-weight:500;line-height:1.4;letter-spacing:0;color:var(--red);margin:0}

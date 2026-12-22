@@ -2,9 +2,9 @@ package com.jinkoujue.nativeapp.ui
 
 import android.os.Handler
 import android.os.Looper
-import android.view.WindowManager
 import android.webkit.WebView
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,15 +29,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import org.json.JSONObject
 import com.jinkoujue.nativeapp.core.Jinkoujue
 import com.jinkoujue.nativeapp.theme.*
@@ -65,6 +61,10 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
         )
     }
 
+    // 根 Box：AI 断课面板作为全屏覆盖层叠在结果页之上（不再用 Dialog——Dialog 的
+    // WRAP_CONTENT 窗口会让 WebView 高度塌缩，且 DialogWindowProvider 取不到，
+    // 导致登录卡片被压扁）。直接 Composable 覆盖层让 WebView 拿到确定的整屏高度。
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(BgColor).then(swipeBack)) {
         // 结果页头部：返回 + 标题 + 截图占位
         Row(
@@ -180,6 +180,18 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
             Text("— 仅供娱乐 —", fontSize = 13.sp, color = Color(0xFFB0B0B5), modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), textAlign = TextAlign.Center)
         }
     }
+    // AI 断课全屏覆盖层（同属根 Box，直接占满 Activity 内容区，不吃 Dialog 的 WRAP_CONTENT）
+    aiPanelPayload?.let { json ->
+        AiAnswerPanel(
+            payloadJson = json,
+            vm = vm,
+            onDismiss = {
+                vm.aiDuanke.value = "" // 关闭即清空临时断语与 WebView 引用，避免晚到回调
+                aiPanelPayload = null
+            }
+        )
+    }
+    }
 
     // 弹窗
     if (difengSheet) {
@@ -193,16 +205,6 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
     if (quangongOpen) QuangongDialog(vm, onDismiss = { quangongOpen = false }, onPick = { quangongOpen = false })
     gejue?.let { (title, text, center) ->
         GejueDialog(title, text, center) { gejue = null }
-    }
-    aiPanelPayload?.let { json ->
-        AiAnswerPanel(
-            payloadJson = json,
-            vm = vm,
-            onDismiss = {
-                vm.aiDuanke.value = "" // 关闭即清空临时断语与 WebView 引用，避免晚到回调
-                aiPanelPayload = null
-            }
-        )
     }
 }
 
@@ -441,26 +443,17 @@ private fun AiAnswerPanel(payloadJson: String, vm: AppViewModel, onDismiss: () -
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    // 系统返回键关闭 AI 面板（不再用 Dialog，需自己接管 BackHandler）
+    BackHandler(enabled = true, onBack = onDismiss)
+
+    // 全屏覆盖层（根 Box 内）：直接占满 Activity 内容区，WebView 从父容器拿到确定整屏高度，
+    // 彻底规避 Dialog 的 WRAP_CONTENT 窗口导致 WebView 初始高度塌缩、登录卡片被压扁。
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(BgColor)
+            .windowInsetsPadding(WindowInsets.systemBars) // 避让状态栏/手势条
     ) {
-        // 关键：Dialog 窗口默认 WRAP_CONTENT，WebView 初始无内容时高度塌缩到极小，
-        // 键盘 adjustResize 或被断语内容撑开后才恢复正常 —— 这就是登录卡片被压扁、
-        // 下方大片空白的根因（CSS 无法修复）。强制窗口 MATCH_PARENT 让 WebView 始终拿到全屏高度。
-        val dialogView = LocalView.current
-        SideEffect {
-            (dialogView.parent as? DialogWindowProvider)?.window?.setLayout(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT
-            )
-        }
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(BgColor)
-                .windowInsetsPadding(WindowInsets.systemBars) // 避让状态栏/手势条
-        ) {
             Column(Modifier.fillMaxSize()) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -535,7 +528,6 @@ private fun AiAnswerPanel(payloadJson: String, vm: AppViewModel, onDismiss: () -
                         .padding(horizontal = 16.dp, vertical = 12.dp)
                 ) { Text(message, fontSize = 14.sp, color = fg) }
             }
-        }
     }
 }
 
