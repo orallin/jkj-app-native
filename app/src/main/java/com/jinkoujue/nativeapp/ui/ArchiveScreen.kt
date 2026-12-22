@@ -41,8 +41,7 @@ import com.jinkoujue.nativeapp.theme.*
 @Composable
 fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
     val ctx = LocalContext.current
-    var archives by remember { mutableStateOf(vm.db.all()) }
-    var refreshTick by remember { mutableIntStateOf(0) }
+    val archives = vm.archives.value
     var editTarget by remember { mutableStateOf<Archive?>(null) }
     var deleteTarget by remember { mutableStateOf<Archive?>(null) }
     var editText by remember { mutableStateOf("") }
@@ -55,8 +54,6 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
     var showSort by remember { mutableStateOf(false) }              // 排序弹窗
     val query = vm.archiveQuery                                     // 搜索关键词（提到 VM，双击档案页可清空）
     var sortBy by remember { mutableIntStateOf(vm.archiveSort.value) } // 0=创建时间 1=排盘时间
-
-    LaunchedEffect(refreshTick) { archives = vm.db.all() }
 
     // 筛选（分组 + 搜索）与排序（创建时间 / 排盘时间，均倒序）
     val shown = archives.filter { vm.archiveGroup.value == "g_all" || it.gid == vm.archiveGroup.value }
@@ -143,9 +140,8 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IosButton("取消", RedPrimary, false, Modifier.weight(1f)) { editTarget = null }
                 IosButton("确定", RedPrimary, true, Modifier.weight(1f)) {
-                    vm.db.update(target.copy(question = editText.trim()))
+                    vm.updateArchive(target.copy(question = editText.trim()))
                     editTarget = null
-                    refreshTick++
                     Toast.makeText(ctx, "已修改占问", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -158,10 +154,9 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IosButton("取消", RedPrimary, false, Modifier.weight(1f)) { deleteTarget = null }
                 IosButton("确定", RedPrimary, true, Modifier.weight(1f)) {
-                    vm.db.delete(target.id)
+                    vm.deleteArchive(target.id)
                     if (vm.currentRecordId.value == target.id) vm.currentRecordId.value = null
                     deleteTarget = null
-                    refreshTick++
                     Toast.makeText(ctx, "已删除", Toast.LENGTH_SHORT).show()
                 }
             }
@@ -203,9 +198,8 @@ fun ArchiveScreen(vm: AppViewModel, onOpen: (Archive) -> Unit) {
                             .background(if (on) RedPrimary else CardColor)
                             .border(1.dp, if (on) RedPrimary else Color(0xFFD8D8DC), RoundedCornerShape(18.dp))
                             .clickable {
-                                vm.db.update(target.copy(gid = id, gname = name))
+                                vm.updateArchive(target.copy(gid = id, gname = name))
                                 moveTarget = null
-                                refreshTick++
                                 Toast.makeText(ctx, "已移到分组「$name」", Toast.LENGTH_SHORT).show()
                             }
                             .padding(horizontal = 16.dp, vertical = 9.dp)

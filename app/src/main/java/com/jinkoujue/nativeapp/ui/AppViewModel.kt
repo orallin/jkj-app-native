@@ -16,6 +16,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val db = ArchiveDb(app.applicationContext)
     private val prefs = app.applicationContext.getSharedPreferences("jkj_prefs", Context.MODE_PRIVATE)
 
+    // ---------- 档案单一内存缓存（UI 只读这里，所有 db 写操作后统一刷新） ----------
+    // 之前 ToolScreen 每次重组都 db.all().size、ArchiveScreen 每次进入查两遍全表，
+    // 导致底部 tab 切换时同步读 SQLite + 反序列化全部 JSON 而卡顿。
+    val archives = mutableStateOf(db.all())
+    fun refreshArchives() { archives.value = db.all() }
+    fun updateArchive(a: Archive) { db.update(a); refreshArchives() }
+    fun deleteArchive(id: String) { db.delete(id); refreshArchives() }
+
     // ---------- 分组（web: groups / localStorage jkj_groups_v1） ----------
     val groups = mutableStateOf(loadGroups())
     val groupId = mutableStateOf("g_all")
@@ -62,7 +70,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         notes[key] = mapOf("feedback" to feedback.value, "duanke" to duanke.value)
         prefs.edit().putString("notes", Json.stringify(notes as Map<String, Any?>)).apply()
         currentRecordId.value?.let { id ->
-            db.get(id)?.let { a -> db.update(a.copy(feedback = feedback.value, duanke = duanke.value)) }
+            db.get(id)?.let { a ->
+                db.update(a.copy(feedback = feedback.value, duanke = duanke.value))
+                refreshArchives()
+            }
         }
     }
 
@@ -93,7 +104,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (groups.value.any { it.first != id && it.second == clean }) return false
         groups.value = groups.value.map { if (it.first == id) it.first to clean else it }
         saveGroups()
-        db.all().filter { it.gid == id }.forEach { db.update(it.copy(gname = clean)) }
+        archives.value.filter { it.gid == id }.forEach { db.update(it.copy(gname = clean)) }
+        refreshArchives()
         return true
     }
 
@@ -102,7 +114,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         if (id == "g_all") return
         groups.value = groups.value.filter { it.first != id }
         saveGroups()
-        db.all().filter { it.gid == id }.forEach { db.update(it.copy(gid = "g_all", gname = "全部")) }
+        archives.value.filter { it.gid == id }.forEach { db.update(it.copy(gid = "g_all", gname = "全部")) }
+        refreshArchives()
         if (groupId.value == id) groupId.value = "g_all"
         if (archiveGroup.value == id) archiveGroup.value = "g_all"
     }
@@ -117,7 +130,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         saveGroups()
     }
 
-    fun archiveCount(): Int = db.all().size
+    fun archiveCount(): Int = archives.value.size
 
     private fun loadGroups(): List<Pair<String, String>> {
         val s = prefs.getString("groups", "") ?: ""
@@ -224,6 +237,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             feedback = feedback.value, duanke = duanke.value
         )
         db.insert(a)
+        refreshArchives()
         currentRecordId.value = a.id
         return a
     }

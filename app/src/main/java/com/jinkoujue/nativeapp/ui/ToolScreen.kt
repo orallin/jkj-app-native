@@ -49,7 +49,7 @@ fun ToolScreen(vm: AppViewModel, onCalculated: () -> Unit) {
                 Text("⊗", fontSize = 20.sp, color = Color(0xFFBBBBBB), modifier = Modifier.clickable { vm.question.value = "" })
             }
             // 需求5：计数改为「档案数 / ♾️」，前面是当前档案总数，♾️ 固定
-            Text("${vm.db.all().size} / ♾️", fontSize = 13.sp, color = Color(0xFFA8A8AD),
+            Text("${vm.archives.value.size} / ♾️", fontSize = 13.sp, color = Color(0xFFA8A8AD),
                 modifier = Modifier.padding(top = 8.dp, end = 6.dp, bottom = 8.dp).align(Alignment.End))
 
             // 时间栏 + 刷新按钮

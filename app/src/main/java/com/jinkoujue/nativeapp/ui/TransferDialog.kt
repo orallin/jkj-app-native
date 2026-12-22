@@ -17,13 +17,14 @@ import com.jinkoujue.nativeapp.theme.*
 @Composable
 fun TransferDialog(vm: AppViewModel, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
-    val archives = vm.db.all()
+    val archives = vm.archives.value
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         try {
             val text = ArchiveTransfer.readFromUri(ctx, uri)
             val list = ArchiveTransfer.parseImport(text)
             val n = vm.db.importAll(list)
+            vm.refreshArchives()
             Toast.makeText(ctx, "已导入 $n 条档案", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(ctx, "导入失败：${e.message}", Toast.LENGTH_SHORT).show()

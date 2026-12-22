@@ -1,11 +1,8 @@
 package com.jinkoujue.nativeapp.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -58,10 +55,7 @@ fun AppBottomNav(
     onCalendar: () -> Unit,
     onTool: () -> Unit,
     onArchive: () -> Unit,
-    onSettings: () -> Unit,
-    onToolDoubleClick: () -> Unit,
-    onCalendarDoubleClick: () -> Unit,
-    onArchiveDoubleClick: () -> Unit
+    onSettings: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth().background(CardColor)) {
         // 对齐 web .bottom-nav 的 border-top:1px solid var(--line)
@@ -72,43 +66,25 @@ fun AppBottomNav(
                 .padding(vertical = 8.dp)
                 .navigationBarsPadding() // 对齐 web 的 safe-bottom，避免手势条遮挡
         ) {
-            NavItem(
-                label = "日历",
-                selected = current == "calendar",
-                onClick = onCalendar,
-                modifier = Modifier.weight(1f),
-                onDoubleClick = onCalendarDoubleClick
-            )
-            NavItem(
-                label = "起课",
-                selected = current == "tool",
-                onClick = onTool,
-                modifier = Modifier.weight(1f),
-                onDoubleClick = onToolDoubleClick
-            )
-            NavItem("档案", current == "archive", onArchive, Modifier.weight(1f), onDoubleClick = onArchiveDoubleClick)
+            NavItem("日历", current == "calendar", onCalendar, Modifier.weight(1f))
+            NavItem("起课", current == "tool", onTool, Modifier.weight(1f))
+            NavItem("档案", current == "archive", onArchive, Modifier.weight(1f))
             NavItem("设置", current == "settings", onSettings, Modifier.weight(1f))
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun NavItem(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier,
-    onDoubleClick: (() -> Unit)? = null
+    modifier: Modifier
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
+    // 用无延迟 clickable，禁用 combinedClickable（其双击检测会等 ~300ms 超时才触发单击，
+    // 造成切 tab 明显卡顿）。重复点击已选中 tab 由宿主处理为重置。
     Column(
-        modifier.combinedClickable(
-            interactionSource = interactionSource,
-            indication = LocalIndication.current,
-            onClick = onClick,
-            onDoubleClick = onDoubleClick
-        ),
+        modifier.clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
