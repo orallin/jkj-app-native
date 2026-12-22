@@ -171,13 +171,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- 核心排盘 ----------
     fun nowStr(): String = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())
 
-    fun buildOpts(): Map<String, String> = with(ke) {
-        mapOf(
-            "time" to time.value, "difeng" to difeng.value, "boundary" to boundary.value,
-            "daytime" to ke.daytimeParam(), "jiangGan" to "yuejiang", "convention" to "classic",
-            "question" to (question.value.ifEmpty { "（未提供）" }), "yuejiang" to yuejiang.value
-        )
-    }
+    fun buildOpts(): Map<String, String> = mapOf(
+        "time" to ke.time.value, "difeng" to ke.difeng.value, "boundary" to ke.boundary.value,
+        "daytime" to ke.daytimeParam(), "jiangGan" to "yuejiang", "convention" to "classic",
+        "question" to (ke.question.value.ifEmpty { "（未提供）" }), "yuejiang" to ke.yuejiang.value
+    )
 
     private fun KeForm.daytimeParam(): String {
         if (daynight.value == "day") return "day"
