@@ -104,10 +104,10 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             // 日期 + 占问信息卡
             InfoCard {
-                val m = Regex("(\\d{4})-(\\d{2})-(\\d{2}) (\\d{2}):(\\d{2})").find(vm.time.value)
-                val dateStr = if (m != null) "${m.groupValues[1]}年${m.groupValues[2]}月${m.groupValues[3]}日 ${m.groupValues[4]}:${m.groupValues[5]}:00" else vm.time.value
+                val m = Regex("(\\d{4})-(\\d{2})-(\\d{2}) (\\d{2}):(\\d{2})").find(vm.ke.time.value)
+                val dateStr = if (m != null) "${m.groupValues[1]}年${m.groupValues[2]}月${m.groupValues[3]}日 ${m.groupValues[4]}:${m.groupValues[5]}:00" else vm.ke.time.value
                 Text("日期：$dateStr", fontSize = 14.sp, color = Ink)
-                Text("占问：${vm.question.value.ifEmpty { "（未填写占问）" }}", fontSize = 14.sp, color = Ink)
+                Text("占问：${vm.ke.question.value.ifEmpty { "（未填写占问）" }}", fontSize = 14.sp, color = Ink)
             }
             Spacer(Modifier.height(14.dp))
 
@@ -125,13 +125,13 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
 
             // 操作栏
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ToolChip("更换地分[${vm.difeng.value}] ▾") { difengSheet = true }
+                ToolChip("更换地分[${vm.ke.difeng.value}] ▾") { difengSheet = true }
                 ToolChip("全宫") { quangongOpen = true }
                 ToolChip("复制") {
                     var text = Jinkoujue.fmtText(result)
                     val cut = text.indexOf("断课参考")
                     if (cut >= 0) text = text.substring(0, cut).trimEnd()
-                    val full = "占问：${vm.question.value.ifEmpty { "（未填写占问）" }}\n日期：${vm.time.value}\n\n$text"
+                    val full = "占问：${vm.ke.question.value.ifEmpty { "（未填写占问）" }}\n日期：${vm.ke.time.value}\n\n$text"
                     val manager = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                     manager.setPrimaryClip(android.content.ClipData.newPlainText("课式", full))
                     Toast.makeText(ctx, "课式已复制", Toast.LENGTH_SHORT).show()
@@ -196,9 +196,9 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
     // 弹窗
     if (difengSheet) {
         BottomSheet(onDismiss = { difengSheet = false }) {
-            SheetTitleRow("更换地分", vm.difeng.value)
-            ZhiGrid(vm.difeng.value, onSelect = {
-                vm.difeng.value = it; vm.rerenderIfResult(); difengSheet = false
+            SheetTitleRow("更换地分", vm.ke.difeng.value)
+            ZhiGrid(vm.ke.difeng.value, onSelect = {
+                vm.ke.difeng.value = it; vm.rerenderIfResult(); difengSheet = false
             })
         }
     }

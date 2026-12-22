@@ -33,15 +33,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val archiveSort = mutableStateOf(prefs.getInt("archive_sort", 1))
     fun setArchiveSort(v: Int) { archiveSort.value = v; prefs.edit().putInt("archive_sort", v).apply() }
 
-    // ---------- 起课表单（web: st） ----------
-    val question = mutableStateOf("")
-    val time = mutableStateOf(nowStr())
-    val difeng = mutableStateOf("子")
-    val boundary = mutableStateOf("jie")       // jie=节气 zhongqi=中气
-    val yuejiang = mutableStateOf("")          // 空=自动
-    val daynight = mutableStateOf("maoyou")    // maoyou/chenxu/day/night
-    val benming = mutableStateOf("")
-    val gender = mutableStateOf("")
+    // ---------- 起课表单（web: st）与当前课式上下文彻底分离 ----------
+    // form 只属于起课页：从档案打开课式绝不写 form，因此「档案是档案，起课是起课」。
+    // ke 属于当前结果页：由起课排盘（copyFrom(form)）或打开档案（loadArchive）写入。
+    // 从起课页进课式再返回时 form 原样保留，不需要初始化。
+    val form = KeForm()
+    val ke = KeForm()
 
     // ---------- 结果状态 ----------
     val lastResult = mutableStateOf<Map<String, Any>?>(null)
@@ -57,7 +54,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- AI 断课断语（只在用户显式点「采用到记录」时才写 duanke） ----------
     val aiDuanke = mutableStateOf("")
 
-    fun noteKey(): String = "${time.value}|${question.value}"
+    fun noteKey(): String = "${ke.time.value}|${ke.question.value}"
 
     fun loadNotesIntoUi() {
         val n = notes[noteKey()] ?: emptyMap()
@@ -174,19 +171,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     // ---------- 核心排盘 ----------
     fun nowStr(): String = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date())
 
-    fun buildOpts(): Map<String, String> = mapOf(
-        "time" to time.value, "difeng" to difeng.value, "boundary" to boundary.value,
-        "daytime" to daytimeParam(), "jiangGan" to "yuejiang", "convention" to "classic",
-        "question" to (question.value.ifEmpty { "（未提供）" }), "yuejiang" to yuejiang.value
-    )
+    fun buildOpts(): Map<String, String> = with(ke) {
+        mapOf(
+            "time" to time.value, "difeng" to difeng.value, "boundary" to boundary.value,
+            "daytime" to ke.daytimeParam(), "jiangGan" to "yuejiang", "convention" to "classic",
+            "question" to (question.value.ifEmpty { "（未提供）" }), "yuejiang" to yuejiang.value
+        )
+    }
 
-    private fun daytimeParam(): String {
+    private fun KeForm.daytimeParam(): String {
         if (daynight.value == "day") return "day"
         if (daynight.value == "night") return "night"
         return "auto"
     }
 
+    /** 起课页排盘：把起课表单快照复制为当前课式上下文，绝不反向影响 form。 */
     fun calculate(): Map<String, Any> {
+        ke.copyFrom(form)
         val opts = buildOpts()
         val r = Jinkoujue.build(opts)
         lastOpts.value = opts
@@ -194,7 +195,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return r
     }
 
-    /** 结果页即时重排（换地分/换将/昼夜后），不切页。 */
+    /** 结果页即时重排（换地分/换将/昼夜后），只改 ke，不切页、不动起课表单。 */
     fun rerenderIfResult(onReloadNotes: Boolean = true) {
         if (lastResult.value == null) return
         val opts = buildOpts()
@@ -214,9 +215,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return Json.stringify(linkedMapOf<String, Any?>(
             "schemaVersion" to 1,
             "occasion" to linkedMapOf<String, Any?>(
-                "question" to question.value,
-                "time" to time.value,
-                "difeng" to difeng.value
+                "question" to ke.question.value,
+                "time" to ke.time.value,
+                "difeng" to ke.difeng.value
             ),
             "course" to r,
             "courseText" to Jinkoujue.fmtText(r)
@@ -229,9 +230,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val g = groupName(groupId.value)
         val a = Archive(
             id = "r_${System.currentTimeMillis()}", gid = groupId.value, gname = g,
-            question = question.value, time = time.value, difeng = difeng.value,
-            boundary = boundaryLabel(boundary.value), yuejiang = yuejiang.value,
-            daynight = daynightLabel(daynight.value), benming = benming.value, gender = gender.value,
+            question = ke.question.value, time = ke.time.value, difeng = ke.difeng.value,
+            boundary = boundaryLabel(ke.boundary.value), yuejiang = ke.yuejiang.value,
+            daynight = daynightLabel(ke.daynight.value), benming = ke.benming.value, gender = ke.gender.value,
             optsJson = Json.stringify(opts), resultJson = Json.stringify(r),
             keText = Jinkoujue.fmtText(r),
             feedback = feedback.value, duanke = duanke.value
@@ -249,14 +250,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         "日贵" -> "day"; "夜贵" -> "night"; "辰戌" -> "chenxu"; else -> "maoyou"
     }
 
+    /** 打开档案课式：只写 ke（当前课式上下文），绝不触碰起课表单 form。 */
     fun loadArchive(a: Archive): Map<String, Any> {
         @Suppress("UNCHECKED_CAST")
         val r = Json.parse(a.resultJson) as Map<String, Any>
-        question.value = a.question; time.value = a.time; difeng.value = a.difeng
-        boundary.value = if (a.boundary == "中气") "zhongqi" else "jie"
-        yuejiang.value = a.yuejiang
-        benming.value = a.benming; gender.value = a.gender
-        daynight.value = daynightFromLabel(a.daynight)
+        ke.question.value = a.question; ke.time.value = a.time; ke.difeng.value = a.difeng
+        ke.boundary.value = if (a.boundary == "中气") "zhongqi" else "jie"
+        ke.yuejiang.value = a.yuejiang
+        ke.benming.value = a.benming; ke.gender.value = a.gender
+        ke.daynight.value = daynightFromLabel(a.daynight)
         lastResult.value = r
         lastOpts.value = Json.parse(a.optsJson) as Map<String, String>
         currentRecordId.value = a.id
@@ -264,20 +266,44 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return r
     }
 
+    /** 全宫切换地分：只改当前课式 ke，不动起课表单 form。 */
     fun switchDifeng(z: String): Map<String, Any> {
-        difeng.value = z
-        return calculate()
+        ke.difeng.value = z
+        val opts = buildOpts()
+        val r = Jinkoujue.build(opts)
+        lastResult.value = r
+        lastOpts.value = opts
+        loadNotesIntoUi()
+        return r
     }
 
     fun resetForm() {
-        question.value = ""; difeng.value = "子"; boundary.value = "jie"; yuejiang.value = ""
-        daynight.value = "maoyou"; benming.value = ""; gender.value = ""
-        time.value = nowStr()
+        form.question.value = ""; form.difeng.value = "子"; form.boundary.value = "jie"; form.yuejiang.value = ""
+        form.daynight.value = "maoyou"; form.benming.value = ""; form.gender.value = ""
+        form.time.value = nowStr()
     }
 
     companion object {
         val ZHI_LIST = Jinkoujue.ZHI.map { it.toString() }
         val BOUNDARIES = listOf("jie" to "节气", "zhongqi" to "中气")
         val DAYNIGHTS = listOf("maoyou" to "卯酉", "chenxu" to "辰戌", "day" to "日贵", "night" to "夜贵")
+    }
+}
+
+/** 一组课式参数：起课表单与当前课式上下文各持一份，互不干扰。 */
+class KeForm {
+    val question = mutableStateOf("")
+    val time = mutableStateOf(SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date()))
+    val difeng = mutableStateOf("子")
+    val boundary = mutableStateOf("jie")       // jie=节气 zhongqi=中气
+    val yuejiang = mutableStateOf("")          // 空=自动
+    val daynight = mutableStateOf("maoyou")    // maoyou/chenxu/day/night
+    val benming = mutableStateOf("")
+    val gender = mutableStateOf("")
+
+    fun copyFrom(o: KeForm) {
+        question.value = o.question.value; time.value = o.time.value; difeng.value = o.difeng.value
+        boundary.value = o.boundary.value; yuejiang.value = o.yuejiang.value
+        daynight.value = o.daynight.value; benming.value = o.benming.value; gender.value = o.gender.value
     }
 }

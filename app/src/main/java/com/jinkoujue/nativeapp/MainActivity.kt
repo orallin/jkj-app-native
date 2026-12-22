@@ -10,7 +10,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.Constraints
 import com.jinkoujue.nativeapp.data.Archive
 import com.jinkoujue.nativeapp.theme.AppTheme
 import com.jinkoujue.nativeapp.ui.*
@@ -112,20 +111,17 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * 页面保活槽位：隐藏页仍留在组合树中（remember 状态不丢），但以 0 约束测量且不放置子节点，
+ * 页面保活槽位：隐藏页仍留在组合树中（remember 状态不丢），但不测量、不放置子节点，
  * 因此不绘制、不占布局空间、不参与触摸命中测试；切换 tab 时只切换 visible，无需重建页面。
+ *
+ * 注意：绝不能用 0 约束去 measure 子节点——那会覆盖子节点上一次的正常测量结果与
+ * verticalScroll 状态，导致切回「起课」页时内容整片空白。隐藏时直接不 measure 子节点，
+ * 保留其正常 measureResult，恢复可见时一次 place 即瞬时显示。
  */
 @Composable
 private fun TabSlot(visible: Boolean, content: @Composable () -> Unit) {
     Box(
-        Modifier
-            .fillMaxSize()
-            .then(
-                if (visible) Modifier
-                else Modifier.layout { measurable, _ ->
-                    measurable.measure(Constraints(maxWidth = 0, maxHeight = 0))
-                    layout(0, 0) {}
-                }
-            )
+        if (visible) Modifier.fillMaxSize()
+        else Modifier.layout { _, _ -> layout(0, 0) {} }
     ) { content() }
 }

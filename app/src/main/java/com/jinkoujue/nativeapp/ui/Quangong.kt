@@ -105,7 +105,7 @@ private fun QgCellBox(
     Box(
         modifier
             .height(96.dp)
-            .background(if (z == vm.difeng.value) RedSoft else Color.White)
+            .background(if (z == vm.ke.difeng.value) RedSoft else Color.White)
             .qgGridLines(drawTop = drawTop, drawLeft = drawLeft, drawRight = true, drawBottom = true)
             .clickable { vm.switchDifeng(z); onPick() }
     ) { QuangongCell(vm = vm, z = z) }

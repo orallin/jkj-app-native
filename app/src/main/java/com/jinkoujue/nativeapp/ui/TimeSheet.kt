@@ -104,7 +104,7 @@ fun TimeSheet(vm: AppViewModel, onDismiss: () -> Unit) {
                 jump++
             }, modifier = Modifier.weight(1f)) { Text("今日", fontSize = 15.sp, color = Ink) }
             Button(onClick = {
-                vm.time.value = fmtTime(year, month, day, hour, minute)
+                vm.form.time.value = fmtTime(year, month, day, hour, minute)
                 onDismiss()
             }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = RedPrimary)) {

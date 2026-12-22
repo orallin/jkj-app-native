@@ -35,8 +35,8 @@ fun ToolScreen(vm: AppViewModel, onCalculated: () -> Unit) {
             // 占问栏 + 字数统计 + 清空
             FieldCard {
                 OutlinedTextField(
-                    value = vm.question.value,
-                    onValueChange = { if (it.length <= 3000) vm.question.value = it },
+                    value = vm.form.question.value,
+                    onValueChange = { if (it.length <= 3000) vm.form.question.value = it },
                     placeholder = { Text("请输入问题", fontSize = 14.sp, color = Color(0xFFB0B0B5)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
@@ -46,7 +46,7 @@ fun ToolScreen(vm: AppViewModel, onCalculated: () -> Unit) {
                     ),
                     textStyle = LocalTextStyle.current.copy(fontSize = 14.sp)
                 )
-                Text("⊗", fontSize = 20.sp, color = Color(0xFFBBBBBB), modifier = Modifier.clickable { vm.question.value = "" })
+                Text("⊗", fontSize = 20.sp, color = Color(0xFFBBBBBB), modifier = Modifier.clickable { vm.form.question.value = "" })
             }
             // 需求5：计数改为「档案数 / ♾️」，前面是当前档案总数，♾️ 固定
             Text("${vm.archives.value.size} / ♾️", fontSize = 13.sp, color = Color(0xFFA8A8AD),
@@ -54,9 +54,9 @@ fun ToolScreen(vm: AppViewModel, onCalculated: () -> Unit) {
 
             // 时间栏 + 刷新按钮
             FieldCard(onClick = { sheet = "time" }) {
-                Text(vm.time.value, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                Text(vm.form.time.value, fontSize = 17.sp, modifier = Modifier.weight(1f))
                 Text("⟳", fontSize = 20.sp, color = Color(0xFF777777), modifier = Modifier.clickable {
-                    vm.time.value = vm.nowStr()
+                    vm.form.time.value = vm.nowStr()
                     Toast.makeText(ctx, "已刷新为当前时间", Toast.LENGTH_SHORT).show()
                 })
             }
@@ -64,20 +64,20 @@ fun ToolScreen(vm: AppViewModel, onCalculated: () -> Unit) {
 
             // 选择行：地分 / 数字地分
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SelectField("地分选择", vm.difeng.value, Modifier.weight(1f)) { sheet = "difeng" }
+                SelectField("地分选择", vm.form.difeng.value, Modifier.weight(1f)) { sheet = "difeng" }
                 MiniField("数字地分", Modifier.width(118.dp)) { sheet = "number" }
             }
             Spacer(Modifier.height(14.dp))
             // 换将 / 本命
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SelectField("换将选择", vm.boundaryLabel(vm.boundary.value) + if (vm.yuejiang.value.isEmpty()) "" else "·${vm.yuejiang.value}", Modifier.weight(1f)) { sheet = "jiang" }
-                MiniField("本命", Modifier.width(118.dp), vm.benming.value.ifEmpty { "空" }) { sheet = "benming" }
+                SelectField("换将选择", vm.boundaryLabel(vm.form.boundary.value) + if (vm.form.yuejiang.value.isEmpty()) "" else "·${vm.form.yuejiang.value}", Modifier.weight(1f)) { sheet = "jiang" }
+                MiniField("本命", Modifier.width(118.dp), vm.form.benming.value.ifEmpty { "空" }) { sheet = "benming" }
             }
             Spacer(Modifier.height(14.dp))
             // 昼夜 / 性别
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SelectField("昼夜选择", vm.daynightLabel(vm.daynight.value), Modifier.weight(1f)) { sheet = "daynight" }
-                MiniField("性别", Modifier.width(118.dp), vm.gender.value.ifEmpty { "空" }) { sheet = "gender" }
+                SelectField("昼夜选择", vm.daynightLabel(vm.form.daynight.value), Modifier.weight(1f)) { sheet = "daynight" }
+                MiniField("性别", Modifier.width(118.dp), vm.form.gender.value.ifEmpty { "空" }) { sheet = "gender" }
             }
             Spacer(Modifier.height(26.dp))
 
@@ -100,7 +100,7 @@ fun ToolScreen(vm: AppViewModel, onCalculated: () -> Unit) {
         "time" -> TimeSheet(vm, onDismiss = { sheet = "" })
         "difeng", "jiang", "daynight", "benming", "gender" -> ChoiceSheet(vm, sheet) { sheet = "" }
         "number" -> NumberDialog(onDismiss = { sheet = "" }, onPick = { z ->
-            vm.difeng.value = z
+            vm.form.difeng.value = z
             Toast.makeText(ctx, "地分 $z", Toast.LENGTH_SHORT).show()
         })
         "group" -> GroupDialog(onDismiss = { sheet = "" }, onAdd = { name ->
@@ -128,47 +128,49 @@ private fun MiniField(label: String, modifier: Modifier, value: String = "", onC
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChoiceSheet(vm: AppViewModel, kind: String, onDismiss: () -> Unit) {
+    // 起课页的选择只改起课表单 form；不触发结果页重排（排盘时统一 calculate）。
     // 选择后立即关闭；换将的节气/中气切换不关闭，选支后才关闭。
+    val f = vm.form
     when (kind) {
         "difeng" -> BottomSheet(onDismiss) {
-            SheetTitleRow("地分选择", vm.difeng.value)
-            ZhiGrid(vm.difeng.value, onSelect = {
-                vm.difeng.value = it; vm.rerenderIfResult(); onDismiss()
+            SheetTitleRow("地分选择", f.difeng.value)
+            ZhiGrid(f.difeng.value, onSelect = {
+                f.difeng.value = it; onDismiss()
             })
         }
         "jiang" -> BottomSheet(onDismiss) {
-            SheetTitleRow("换将", vm.boundaryLabel(vm.boundary.value) + if (vm.yuejiang.value.isEmpty()) "" else "·${vm.yuejiang.value}")
+            SheetTitleRow("换将", vm.boundaryLabel(f.boundary.value) + if (f.yuejiang.value.isEmpty()) "" else "·${f.yuejiang.value}")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChoiceChip("节气", vm.boundary.value == "jie", { vm.boundary.value = "jie"; vm.rerenderIfResult() }, Modifier.weight(1f))
-                ChoiceChip("中气", vm.boundary.value == "zhongqi", { vm.boundary.value = "zhongqi"; vm.rerenderIfResult() }, Modifier.weight(1f))
+                ChoiceChip("节气", f.boundary.value == "jie", { f.boundary.value = "jie" }, Modifier.weight(1f))
+                ChoiceChip("中气", f.boundary.value == "zhongqi", { f.boundary.value = "zhongqi" }, Modifier.weight(1f))
             }
-            ZhiGrid(vm.yuejiang.value, onSelect = {
-                vm.yuejiang.value = if (vm.yuejiang.value == it) "" else it
-                vm.rerenderIfResult(); onDismiss()
+            ZhiGrid(f.yuejiang.value, onSelect = {
+                f.yuejiang.value = if (f.yuejiang.value == it) "" else it
+                onDismiss()
             })
         }
         "daynight" -> BottomSheet(onDismiss) {
-            SheetTitleRow("昼夜", vm.daynightLabel(vm.daynight.value))
+            SheetTitleRow("昼夜", vm.daynightLabel(f.daynight.value))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AppViewModel.DAYNIGHTS.forEach { (v, label) ->
-                    ChoiceChip(label, vm.daynight.value == v, {
-                        vm.daynight.value = v; vm.rerenderIfResult(); onDismiss()
+                    ChoiceChip(label, f.daynight.value == v, {
+                        f.daynight.value = v; onDismiss()
                     }, Modifier.weight(1f))
                 }
             }
         }
         "benming" -> BottomSheet(onDismiss) {
-            SheetTitleRow("本命", vm.benming.value.ifEmpty { "空" })
-            ZhiGrid(vm.benming.value, includeEmpty = true, onSelect = {
-                vm.benming.value = it; onDismiss()
+            SheetTitleRow("本命", f.benming.value.ifEmpty { "空" })
+            ZhiGrid(f.benming.value, includeEmpty = true, onSelect = {
+                f.benming.value = it; onDismiss()
             })
         }
         "gender" -> BottomSheet(onDismiss) {
-            SheetTitleRow("性别", vm.gender.value.ifEmpty { "空" })
+            SheetTitleRow("性别", f.gender.value.ifEmpty { "空" })
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf("" to "空", "男" to "男", "女" to "女").forEach { (v, label) ->
-                    ChoiceChip(label, vm.gender.value == v, {
-                        vm.gender.value = v; onDismiss()
+                    ChoiceChip(label, f.gender.value == v, {
+                        f.gender.value = v; onDismiss()
                     }, Modifier.weight(1f))
                 }
             }
