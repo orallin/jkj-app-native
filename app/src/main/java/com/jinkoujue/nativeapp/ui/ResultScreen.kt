@@ -448,12 +448,8 @@ private fun AiAnswerPanel(payloadJson: String, vm: AppViewModel, onDismiss: () -
 
     // 全屏覆盖层（根 Box 内）：直接占满 Activity 内容区，WebView 从父容器拿到确定整屏高度，
     // 彻底规避 Dialog 的 WRAP_CONTENT 窗口导致 WebView 初始高度塌缩、登录卡片被压扁。
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(BgColor)
-            .windowInsetsPadding(WindowInsets.systemBars) // 避让状态栏/手势条
-    ) {
+    // Activity 未启用 edge-to-edge，内容区已避让状态栏/导航栏，无需再加 windowInsetsPadding。
+    Box(Modifier.fillMaxSize().background(BgColor)) {
             Column(Modifier.fillMaxSize()) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
