@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -47,6 +48,7 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
     var duanOpen by remember { mutableStateOf(false) }
     var recordOpen by remember { mutableStateOf(false) }
     var quangongOpen by remember { mutableStateOf(false) }
+    var calendarOpen by remember { mutableStateOf(false) }
     var difengSheet by remember { mutableStateOf(false) }
     var gejue by remember { mutableStateOf<Triple<String, String, Boolean>?>(null) }
     var aiPanelPayload by remember { mutableStateOf<String?>(null) } // AI 断课浮层：payload 只在打开时构造一次
@@ -123,10 +125,12 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
             }
             Spacer(Modifier.height(12.dp))
 
-            // 操作栏
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // 操作栏（单行横向可滚动，与截图一致）
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ToolChip("更换地分[${vm.ke.difeng.value}] ▾") { difengSheet = true }
                 ToolChip("全宫") { quangongOpen = true }
+                ToolChip("日历") { calendarOpen = !calendarOpen }
                 ToolChip("复制") {
                     var text = Jinkoujue.fmtText(result)
                     val cut = text.indexOf("断课参考")
@@ -142,6 +146,12 @@ fun ResultScreen(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(12.dp))
+
+            // 课式页内嵌日历（仅月历视图，位置与截图一致：工具条下方、记录信息上方）
+            if (calendarOpen) {
+                ResultCalendarCard()
+                Spacer(Modifier.height(12.dp))
+            }
 
             // 记录信息（折叠）
             CardBox {

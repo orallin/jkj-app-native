@@ -198,6 +198,113 @@ private fun ColoredGanzhi(text: String, fontSize: Int = 16, bold: Boolean = fals
     }
 }
 
+/** 月历网格（周标题 + 6 行 42 格）：底部日历页与课式页内嵌日历共用，保证视觉与数据完全一致。 */
+@Composable
+private fun CalMonthGrid(
+    cells: List<CalCell>,
+    selected: CalPick,
+    horizontal: androidx.compose.ui.unit.Dp,
+    bordered: Boolean,
+    onSelect: (CalCell) -> Unit
+) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = horizontal)) {
+        listOf("周一","周二","周三","周四","周五","周六","周日").forEachIndexed { i, label ->
+            Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                color = if (i >= 5) RedPrimary else Ink,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.weight(1f))
+        }
+    }
+    Spacer(Modifier.height(6.dp))
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = horizontal)
+            .then(
+                if (bordered) Modifier.clip(RoundedCornerShape(14.dp))
+                    .background(CardColor).border(1.dp, LineColor, RoundedCornerShape(14.dp))
+                    .padding(vertical = 6.dp)
+                else Modifier
+            )
+    ) {
+        cells.chunked(7).forEach { week ->
+            Row(Modifier.fillMaxWidth()) {
+                week.forEach { cell ->
+                    val on = cell.y == selected.y && cell.m == selected.m && cell.d == selected.d
+                    val cellColor = if (on) Color.White
+                        else if (cell.weekend || (cell.inMonth && cell.marked)) RedPrimary
+                        else if (cell.inMonth) Ink else Color(0xFFB0B0B5)
+                    Column(
+                        Modifier.weight(1f).height(56.dp)
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(if (on) RedPrimary else Color.Transparent)
+                            .clickable { onSelect(cell) },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text("${cell.d}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = cellColor)
+                        Text(cell.label, fontSize = 10.sp, color = cellColor)
+                        Text(cell.dayGanZhi, fontSize = 9.sp,
+                            color = if (on) Color.White else Color(0xFFA2A2A7))
+                        if (cell.marked && !on) Spacer(Modifier.size(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF2F9E44)))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 课式页内嵌日历：按需求仅展示月历视图，不附加图中没有的宜忌/四柱等详情。 */
+@Composable
+fun ResultCalendarCard() {
+    val now = calNow()
+    var selected by remember { mutableStateOf(now) }
+    var viewY by remember { mutableIntStateOf(now.y) }
+    var viewM by remember { mutableIntStateOf(now.m) }
+    var mode by remember { mutableStateOf("solar") }
+    var pickerOpen by remember { mutableStateOf(false) }
+    val cells = remember(viewY, viewM) { buildMonthCells(viewY, viewM) }
+
+    Column(
+        Modifier.fillMaxWidth()
+            .background(CardColor, RoundedCornerShape(14.dp))
+            .border(1.dp, LineColor, RoundedCornerShape(14.dp))
+            .padding(vertical = 12.dp)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.clickable { mode = "solar"; pickerOpen = true }, verticalAlignment = Alignment.CenterVertically) {
+                Text("${viewY}年${viewM}月", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Ink)
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null,
+                    tint = Color(0xFF777777), modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(12.dp)).background(RedPrimary)
+                .clickable { viewM--; if (viewM < 1) { viewM = 12; viewY-- } },
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.KeyboardArrowLeft, contentDescription = "上个月",
+                    tint = Color.White, modifier = Modifier.size(20.dp))
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.size(32.dp).clip(RoundedCornerShape(12.dp)).background(RedPrimary)
+                .clickable { viewM++; if (viewM > 12) { viewM = 1; viewY++ } },
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.KeyboardArrowRight, contentDescription = "下个月",
+                    tint = Color.White, modifier = Modifier.size(20.dp))
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        CalMonthGrid(cells, selected, horizontal = 4.dp, bordered = false) { cell ->
+            selected = CalPick(cell.y, cell.m, cell.d, selected.h, selected.mi)
+            viewY = cell.y
+            viewM = cell.m
+        }
+    }
+    if (pickerOpen) {
+        CalendarDateSheet(mode, selected, onMode = { mode = it }, onDismiss = { pickerOpen = false }, onPick = { p ->
+            selected = p; viewY = p.y; viewM = p.m; pickerOpen = false
+        })
+    }
+}
+
 @Composable
 fun CalendarScreen(resetKey: Int = 0) {
     val now = calNow()
@@ -255,41 +362,10 @@ fun CalendarScreen(resetKey: Int = 0) {
         }
         Spacer(Modifier.height(14.dp))
 
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-            listOf("周一","周二","周三","周四","周五","周六","周日").forEachIndexed { i, label ->
-                Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    color = if (i >= 5) RedPrimary else Ink, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.weight(1f))
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-
-        Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(RoundedCornerShape(14.dp))
-            .background(CardColor).border(1.dp, LineColor, RoundedCornerShape(14.dp)).padding(vertical = 6.dp)) {
-            monthCells.chunked(7).forEach { week ->
-                Row(Modifier.fillMaxWidth()) {
-                    week.forEach { cell ->
-                        val on = cell.y == selected.y && cell.m == selected.m && cell.d == selected.d
-                        val cellColor = if (on) Color.White
-                            else if (cell.weekend || (cell.inMonth && cell.marked)) RedPrimary
-                            else if (cell.inMonth) Ink else Color(0xFFB0B0B5)
-                        Column(
-                            Modifier.weight(1f).height(56.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .background(if (on) RedPrimary else Color.Transparent)
-                                .clickable { selected = CalPick(cell.y, cell.m, cell.d, selected.h, selected.mi); viewY = cell.y; viewM = cell.m },
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text("${cell.d}", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = cellColor)
-                            Text(cell.label, fontSize = 10.sp, color = cellColor)
-                            Text(cell.dayGanZhi, fontSize = 9.sp,
-                                color = if (on) Color.White else Color(0xFFA2A2A7))
-                            if (cell.marked && !on) Spacer(Modifier.size(4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFF2F9E44)))
-                        }
-                    }
-                }
-            }
+        CalMonthGrid(monthCells, selected, horizontal = 8.dp, bordered = true) { cell ->
+            selected = CalPick(cell.y, cell.m, cell.d, selected.h, selected.mi)
+            viewY = cell.y
+            viewM = cell.m
         }
         Spacer(Modifier.height(14.dp))
 
